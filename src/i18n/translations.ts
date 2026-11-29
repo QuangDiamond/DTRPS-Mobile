@@ -335,7 +335,85 @@ const EXACT_VI_TO_EN: Record<string, string> = {
     'Sign in to manage your profile, trips, and travel preferences.',
   'Đăng nhập để lưu và xem lại các địa điểm bạn thích.':
     'Sign in to save and revisit your favorite places.',
+  // Chuỗi mới: Gợi ý yêu thích, bộ lọc Chuyến đi, Thêm địa điểm vào ngày & GPS
+  'Đã lấy GPS': 'GPS acquired',
+  'Lấy GPS': 'Get GPS',
+  'Thêm địa điểm': 'Add place',
+  'Tiếp tục lập kế hoạch': 'Continue planning',
+  'Xem lại hành trình': 'Review itinerary',
+  'Đã lên kế hoạch': 'Planned',
+  'Bản nháp': 'Draft',
+  'Đang mở...': 'Opening...',
+  'Đang thêm...': 'Adding...',
+  'Chưa có chuyến đi nào': 'No trips yet',
+  'Không có chuyến đi đang diễn ra': 'No ongoing trips',
+  'Chưa có chuyến đi đã lên kế hoạch': 'No planned trips yet',
+  'Không có bản nháp nào': 'No drafts yet',
+  'Giờ bắt đầu': 'Start time',
+  'Giờ kết thúc': 'End time',
+  'Không tìm thấy địa điểm khác. Thử nhập từ khóa khác.':
+    'No other places found. Try another keyword.',
+  // Hộp thoại xác nhận bắt đầu sớm & lỗi tuần tự ngày
+  'Bắt đầu chuyến đi sớm?': 'Start trip early?',
+  'Bắt đầu ngay hôm nay': 'Start today',
+  'Bắt đầu ngay': 'Start now',
+  'Về tổng quan lịch trình': 'Back to itinerary overview',
+  'Chúc mừng bạn đã hoàn thành toàn bộ lịch trình! Quay về tổng quan để xem lại và đánh giá chuyến đi.':
+    'Congratulations on completing your itinerary! Return to the overview to review and rate your trip.',
+  // Xem trước chặng trong ngày trên bản đồ live
+  'Lộ trình trong ngày · Bấm để xem vị trí': 'Day route · Tap to preview on map',
+  'Địa điểm này chưa có tọa độ trên bản đồ.': 'This place does not have map coordinates yet.',
+  // Bản đồ trong Plan & Bản đồ ngoài Khám phá + Nhãn thời tiết
+  'Cây xăng gần': 'Nearby gas',
+  'Đang tìm...': 'Searching...',
+  'Dừng đi': 'Stop',
+  'Đang đọc': 'Voice on',
+  'Tắt tiếng': 'Muted',
+  'Tuyến đường Goong Maps': 'Goong Maps route',
+  'Bạn đã đến nơi': 'You have arrived',
+  'Bạn đã chệch tuyến': 'Off route',
+  'Bạn đã tới cây xăng': 'Arrived at gas station',
+  'Đang tính lại đường...': 'Recalculating route...',
+  'Đang tính...': 'Calculating...',
+  'Chưa có tuyến': 'No route',
+  'Xong hết điểm': 'All stops done',
+  'Goong cung cấp tuyến và thời gian dự kiến. Bạn tự xác nhận đã đến địa điểm; không tự động đánh dấu chỉ dựa vào GPS.':
+    'Goong provides routes and estimated travel times. Confirm arrival manually; stops are not auto-completed from GPS.',
+  'Trời quang': 'Clear sky',
+  'Nhiều mây': 'Cloudy',
+  'Sương mù': 'Foggy',
+  'Mưa phùn': 'Drizzle',
+  Mưa: 'Rain',
+  'Mưa đóng băng': 'Freezing rain',
+  Tuyết: 'Snow',
+  'Mưa rào': 'Rain showers',
+  'Mưa tuyết rào': 'Snow showers',
+  'Giông bão': 'Thunderstorm',
+  'Không rõ': 'Unknown',
+  'Hôm nay': 'Today',
+  'Tiếng Việt': 'Tiếng Việt',
 };
+
+const VIETNAMESE_CHAR_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
+
+/** Chuyển tên địa điểm / địa chỉ tiếng Việt sang dạng Latinh không dấu khi xem tiếng Anh (VD: Hà Nội → Ha Noi) */
+function stripVietnameseDiacritics(text: string): string {
+  if (!VIETNAMESE_CHAR_RE.test(text)) return text;
+  return text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D');
+}
+
+function translateDurationViToEn(text: string): string {
+  return text
+    .replace(/(\d+)\s+giờ\s+(\d+)\s+phút/g, '$1 hr $2 min')
+    .replace(/(\d+)\s+giờ/g, '$1 hr')
+    .replace(/(\d+)\s+phút/g, '$1 min')
+    .replace(/\(([+-]?\d+)p\)/g, '($1 min)');
+}
 
 /** Dịch các chuỗi UI có số / biến động (vd. "Xin chào, Nam 👋", "Còn 4 ngày nữa", "2 người") */
 export function translateViToEn(input: string): string {
@@ -417,16 +495,136 @@ export function translateViToEn(input: string): string {
   if ((m = trimmed.match(/^Bắt đầu chuyến đi — Ngày\s+(\d+)$/))) {
     return `Start trip — Day ${m[1]}`;
   }
+  if ((m = trimmed.match(/^Tiếp tục ngày\s+(\d+)$/i))) {
+    return `Continue Day ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Đã hoàn thành ngày\s+(\d+)$/i))) {
+    return `Completed Day ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Thêm địa điểm vào Ngày\s+(\d+)$/i))) {
+    return `Add place to Day ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Thêm địa điểm · Ngày\s+(\d+)$/i))) {
+    return `Add place · Day ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Thêm vào Ngày\s+(\d+)$/i))) {
+    return `Add to Day ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Yêu thích của bạn tại\s+(.+)$/))) {
+    return `Your favorites in ${EXACT_VI_TO_EN[m[1].trim()] ?? m[1]}`;
+  }
+  if ((m = trimmed.match(/^Đối tác tại\s+(.+)$/))) {
+    return `Partners in ${EXACT_VI_TO_EN[m[1].trim()] ?? m[1]}`;
+  }
+  if (
+    (m = trimmed.match(
+      /^Các địa điểm bạn đã thả tim tại\s+(.+?),\s*kèm % phù hợp theo chuyến đi này\.?$/,
+    ))
+  ) {
+    return `Places you favorited in ${EXACT_VI_TO_EN[m[1].trim()] ?? m[1]}, with match score for this trip.`;
+  }
+  if ((m = trimmed.match(/^Tìm địa điểm tại\s+(.+?)\.{3}$/))) {
+    return `Search places in ${EXACT_VI_TO_EN[m[1].trim()] ?? m[1]}...`;
+  }
+  if (
+    (m = trimmed.match(/^(Tất cả|Đang diễn ra|Đã lên kế hoạch|Bản nháp|Đã kết thúc)\s*\((\d+)\)$/))
+  ) {
+    const label = EXACT_VI_TO_EN[m[1]] ?? m[1];
+    return `${label} (${m[2]})`;
+  }
+  if ((m = trimmed.match(/^Bắt đầu Ngày\s+(\d+)\s+sớm\?$/i))) {
+    return `Start Day ${m[1]} early?`;
+  }
+  if ((m = trimmed.match(/^Sang Ngày\s+(\d+)$/i))) {
+    return `Go to Day ${m[1]}`;
+  }
+  if (
+    (m = trimmed.match(
+      /^Tiến độ đã lưu thành công\.\s*Bạn có thể chuyển sang Ngày\s+(\d+)\s+ngay bây giờ\.$/,
+    ))
+  ) {
+    return `Progress saved. You can move on to Day ${m[1]} now.`;
+  }
+  if (
+    (m = trimmed.match(
+      /^Chuyến đi dự kiến khởi hành vào\s+(.+?)\.\s*Nếu bắt đầu ngay hôm nay\s*\((.+?)\),\s*toàn bộ lịch trình sẽ tự cập nhật sang\s+(.+?)\s*[–-]\s*(.+?)\s+để đồng bộ dự báo thời tiết\.$/,
+    ))
+  ) {
+    return `This trip is scheduled to start on ${m[1]}. Starting today (${m[2]}) will automatically shift the entire itinerary to ${m[3]} – ${m[4]} to sync the weather forecast.`;
+  }
+  if (
+    (m = trimmed.match(
+      /^Ngày\s+(\d+)\s+dự kiến vào\s+(.+?)\.\s*Bạn có chắc muốn bắt đầu sớm ngay hôm nay không\?$/,
+    ))
+  ) {
+    return `Day ${m[1]} is scheduled for ${m[2]}. Are you sure you want to start it early today?`;
+  }
+  if ((m = trimmed.match(/^Bạn cần hoàn thành Ngày\s+(\d+)\s+trước\.?$/))) {
+    return `Please complete Day ${m[1]} first.`;
+  }
+  if ((m = trimmed.match(/^Hãy hoàn thành Ngày\s+(\d+)\s+trước\.?$/))) {
+    return `Please complete Day ${m[1]} first.`;
+  }
+  if ((m = trimmed.match(/^Ngày\s+(\d+)\s+đang thực hiện\.\s*Hãy hoàn thành ngày đó trước\.?$/))) {
+    return `Day ${m[1]} is currently in progress. Please complete it first.`;
+  }
+  if ((m = trimmed.match(/^Đang xem vị trí:\s*(.+?)\s*\(đi sau chặng hiện tại\)$/))) {
+    return `Previewing location: ${m[1]} (after current stop)`;
+  }
+  if ((m = trimmed.match(/^Đang xem vị trí:\s*(.+)$/))) {
+    return `Previewing location: ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Đang xem chặng hiện tại:\s*(.+)$/))) {
+    return `Viewing current stop: ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Đổi tuyến\s*\((\d+)\)$/))) {
+    return `Routes (${m[1]})`;
+  }
+  if ((m = trimmed.match(/^Sau\s+(.+)$/))) {
+    return `In ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^(.+?)\s*·\s*giờ dự kiến$/))) {
+    return `${m[1]} · scheduled`;
+  }
+  if ((m = trimmed.match(/^GPS đã bật\s*·\s*sai số khoảng\s+(\d+)\s*m$/))) {
+    return `GPS active · accuracy ~${m[1]} m`;
+  }
+  if ((m = trimmed.match(/^GPS chưa chính xác\s*·\s*sai số khoảng\s+(\d+)\s*m$/))) {
+    return `Low GPS accuracy · ~${m[1]} m`;
+  }
+  if ((m = trimmed.match(/^Đang dẫn đường tới cây xăng\s+(.+)$/))) {
+    return `Navigating to gas station ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Quay lại tuyến đi\s+(.+)$/))) {
+    return `Back to route to ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Về tuyến đi\s+(.+)$/))) {
+    return `Back to route to ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Tuyến tới\s+(.+)$/))) {
+    return `Route to ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Đi tới\s+(.+)$/))) {
+    return `Head to ${m[1]}`;
+  }
+  if (/(\d+\s+(?:giờ|phút)|\([+-]?\d+p\))/.test(trimmed)) {
+    return translateDurationViToEn(trimmed);
+  }
+  if ((m = trimmed.match(/^Ngày\s+(\d+)\s*·\s*(.+)$/))) {
+    const right = EXACT_VI_TO_EN[m[2].trim()] ?? stripVietnameseDiacritics(m[2].trim());
+    return `Day ${m[1]} · ${right}`;
+  }
   if ((m = trimmed.match(/^đến\s+(.+)$/))) {
-    return `to ${m[1]}`;
+    return `to ${stripVietnameseDiacritics(m[1])}`;
   }
   if ((m = trimmed.match(/^([^·]+?)\s*·\s*(.+)$/))) {
     const rawLeft = m[1].trim();
     const rawRight = m[2].trim();
-    const left = EXACT_VI_TO_EN[rawLeft] ?? rawLeft;
-    const right = EXACT_VI_TO_EN[rawRight] ?? rawRight;
+    const left = EXACT_VI_TO_EN[rawLeft] ?? stripVietnameseDiacritics(rawLeft);
+    const right = EXACT_VI_TO_EN[rawRight] ?? stripVietnameseDiacritics(rawRight);
     if (left !== rawLeft || right !== rawRight) return `${left} · ${right}`;
   }
 
-  return input;
+  // Bỏ dấu tên địa điểm, địa chỉ, tên tỉnh thành tiếng Việt khi đang ở chế độ tiếng Anh
+  return stripVietnameseDiacritics(input);
 }

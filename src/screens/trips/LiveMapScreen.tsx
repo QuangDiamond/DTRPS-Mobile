@@ -28,6 +28,7 @@ import {
   CelebrationBurst,
   FadeInView,
   ListCardSkeleton,
+  ScalePressable,
 } from '../../ui/Motion';
 import { ErrorState, Notice } from '../../ui/States';
 import { Toast, useToast } from '../../ui/Toast';
@@ -89,6 +90,8 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
   // Chế độ dẫn đường toàn màn hình kiểu Google Maps
   const [navMode, setNavMode] = useState(false);
   const [following, setFollowing] = useState(false);
+  // Chặng đang bấm xem trước vị trí trên bản đồ (chỉ soi vị trí, không đổi chặng hiện tại)
+  const [previewStopId, setPreviewStopId] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [picking, setPicking] = useState(false);
   // Lớp bản đồ và giọng đọc: giữ nguyên xuyên suốt cả ngày (không reset khi sang điểm tiếp theo)
@@ -343,16 +346,22 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
     void fetchDetourRoute(origin, station, vehicle, true);
   };
 
-  /** Bỏ rẽ tạm: quay lại dẫn đường tới điểm dừng hiện tại và mở lại tự tính tuyến (next-route) */
+  /** Bỏ rẽ tạm: quay lại dẫn đường tới điểm dừng hiện tại, tự căn lại toàn tuyến và mở lại tự tính tuyến (next-route) */
   const returnToMainRoute = () => {
     setDetourStop(null);
     setDetourRoute(null);
     setShowGasPanel(false);
     setGasStations([]);
+    setPreviewStopId(null);
     lastSpokenRef.current = null;
     lastRequest.current = null;
     setRerouteVersion((v) => v + 1);
-    if (navMode) setFollowing(true);
+    if (navMode) {
+      setFollowing(true);
+    } else {
+      // Căn bản đồ vừa khít vị trí của bạn + toàn bộ tuyến chính sau khi thoát rẽ cây xăng
+      setTimeout(() => mapRef.current?.fitAll(), 180);
+    }
   };
 
   const chooseAlternativeRoute = (index: number) => {
@@ -377,10 +386,11 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
     if (detourStop && fix) void fetchDetourRoute(fix.coordinate, detourStop, vehicle, false);
   }, [vehicle]);
 
-  // Sang điểm dừng tiếp theo (hoặc hết điểm): bỏ rẽ tạm, trả tuyến thay thế về 0, xóa cache cây xăng
+  // Sang điểm dừng tiếp theo (hoặc hết điểm): bỏ rẽ tạm, bỏ xem trước, trả tuyến thay thế về 0, xóa cache cây xăng
   useEffect(() => {
     setSelectedRouteIndex(0);
     setShowRoutesPanel(false);
+    setPreviewStopId(null);
     setDetourStop(null);
     setDetourRoute(null);
     setGasStations([]);
@@ -388,6 +398,44 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
     setShowGasPanel(false);
     lastSpokenRef.current = null;
   }, [pendingStop?.itemId]);
+
+  /** Tắt chế độ xem trước chặng khác và bật lại bám theo vị trí GPS hiện tại */
+  const resumeFollowing = () => {
+    setPreviewStopId(null);
+    setFollowing(true);
+    setShowGasPanel(false);
+    setShowRoutesPanel(false);
+    if (location) {
+      mapRef.current?.focus(location.latitude, location.longitude, navMode ? 0.004 : 0.01);
+    } else {
+      tracker.retry();
+    }
+  };
+
+  /**
+   * Xem trước vị trí 1 điểm dừng trong ngày trên bản đồ:
+   * tạm dừng bám GPS (following = false) và hiện nút "Tiếp tục bám theo" để quay lại 1 chạm.
+   */
+  const handlePreviewStop = (stop: (typeof stops)[number]) => {
+    if (!hasCoordinate(stop)) {
+      showToast('Địa điểm này chưa có tọa độ trên bản đồ.');
+      return;
+    }
+    setFollowing(false);
+    mapRef.current?.focus(stop.latitude, stop.longitude, 0.008);
+    if (stop.itemId !== pendingStop?.itemId) {
+      setPreviewStopId(stop.itemId);
+      const status = statusOf(stop.itemId);
+      showToast(
+        status === 'PENDING'
+          ? `Đang xem vị trí: ${stop.placeName} (đi sau chặng hiện tại)`
+          : `Đang xem vị trí: ${stop.placeName}`,
+      );
+    } else {
+      setPreviewStopId(null);
+      showToast(`Đang xem chặng hiện tại: ${stop.placeName}`);
+    }
+  };
 
   // Giọng đọc chỉ đường tiếng Việt theo tuyến đang dẫn (tới điểm dừng hoặc tới cây xăng)
   useEffect(() => {
@@ -554,14 +602,20 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
             try {
               setProgress(await tripFlowApi.completeTripDay(planId, dayNumber));
               setRoute(null);
+              const nextDay = overview?.days.find((d) => d.dayNumber === dayNumber + 1);
               Alert.alert(
                 `Đã hoàn thành Ngày ${dayNumber}`,
-                'Tiến độ đã lưu thành công. Bạn có thể xem ngày tiếp theo trong lịch trình.',
+                nextDay
+                  ? `Tiến độ đã lưu thành công. Bạn có thể chuyển sang Ngày ${nextDay.dayNumber} ngay bây giờ.`
+                  : 'Chúc mừng bạn đã hoàn thành toàn bộ lịch trình! Quay về tổng quan để xem lại và đánh giá chuyến đi.',
                 [
                   { text: 'Xem bản đồ', style: 'cancel' },
                   {
-                    text: 'Về chi tiết lịch trình',
-                    onPress: () => navigation.navigate('ItineraryDay', { planId, day: dayNumber }),
+                    text: nextDay ? `Sang Ngày ${nextDay.dayNumber}` : 'Về tổng quan lịch trình',
+                    onPress: () =>
+                      nextDay
+                        ? navigation.replace('ItineraryDay', { planId, day: nextDay.dayNumber })
+                        : navigation.navigate('Itinerary', { planId }),
                   },
                 ],
               );
@@ -812,19 +866,26 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
           </SafeAreaView>
         ) : null}
 
+        {/* Nút nổi góc dưới trái khi đang xem trước chặng khác (chế độ bình thường): Tiếp tục bám theo */}
+        {!navMode && previewStopId !== null ? (
+          <View className="absolute bottom-4 left-3">
+            <ScalePressable
+              onPress={resumeFollowing}
+              style={shadow.raised}
+              className="flex-row items-center gap-1.5 rounded-full bg-[#0F6A5B] px-3.5 py-2.5"
+            >
+              <Icon name="my-location" size={18} color="#FFFFFF" />
+              <Text className="text-[12.5px] font-extrabold text-white">Tiếp tục bám theo</Text>
+            </ScalePressable>
+          </View>
+        ) : null}
+
         {/* Nút nổi góc dưới trái khi đang navMode: Toàn tuyến ↔ Tiếp tục bám theo (y hệt PlaceDirectionsMap) */}
         {navMode ? (
           <View className="absolute bottom-4 left-3">
             {!following ? (
               <Pressable
-                onPress={() => {
-                  setFollowing(true);
-                  setShowGasPanel(false);
-                  setShowRoutesPanel(false);
-                  if (location) {
-                    mapRef.current?.focus(location.latitude, location.longitude, 0.004);
-                  }
-                }}
+                onPress={resumeFollowing}
                 style={shadow.raised}
                 className="flex-row items-center gap-1.5 rounded-full bg-[#0F6A5B] px-3.5 py-2.5"
               >
@@ -1356,6 +1417,85 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
               placeId={reviewPlace.placeId}
               stopTitle={reviewPlace.name}
             />
+          </View>
+        ) : null}
+
+        {stops.length > 0 ? (
+          <View className="mt-3.5">
+            <View className="mb-1.5 flex-row flex-wrap items-center justify-between gap-2">
+              <Text className="text-[11.5px] font-bold text-[#617388]">
+                Lộ trình trong ngày · Bấm để xem vị trí
+              </Text>
+              {previewStopId !== null ? (
+                <ScalePressable
+                  onPress={resumeFollowing}
+                  className="flex-row items-center gap-1 rounded-full bg-[#E6F4F1] px-2.5 py-1"
+                >
+                  <Icon name="my-location" size={13} color="#0F6A5B" />
+                  <Text className="text-[11px] font-extrabold text-[#0F6A5B]">
+                    Tiếp tục bám theo
+                  </Text>
+                </ScalePressable>
+              ) : null}
+            </View>
+
+            {/* Dải chặng trong ngày có hiệu ứng nhấn ScalePressable, đồng bộ với Web */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingVertical: 2 }}
+            >
+              {stops.map((stop) => {
+                const status = statusOf(stop.itemId);
+                const isCurrent = pendingStop?.itemId === stop.itemId;
+                const isPreviewing = previewStopId === stop.itemId;
+
+                return (
+                  <ScalePressable
+                    key={stop.itemId}
+                    onPress={() => handlePreviewStop(stop)}
+                    className={`max-w-[220px] flex-row items-center gap-1 rounded-[13px] px-3 py-2 ${
+                      isCurrent
+                        ? 'bg-[#0E7490]'
+                        : isPreviewing
+                          ? 'border border-[#0E7490] bg-[#E5F7F9]'
+                          : status !== 'PENDING'
+                            ? 'bg-[#E7EBED]'
+                            : 'border border-[#D7E3E8] bg-white'
+                    }`}
+                  >
+                    <Text
+                      className={`text-[11.5px] font-extrabold ${
+                        isCurrent
+                          ? 'text-white'
+                          : isPreviewing
+                            ? 'text-[#0E7490]'
+                            : status !== 'PENDING'
+                              ? 'text-[#64747D]'
+                              : 'text-[#17344A]'
+                      }`}
+                    >
+                      {status === 'PENDING' ? stop.itemOrder : status === 'COMPLETED' ? '✓' : '−'} ·{' '}
+                      {formatTime(stop.startTime)}
+                    </Text>
+                    <Text
+                      numberOfLines={1}
+                      className={`shrink text-[11.5px] font-semibold ${
+                        isCurrent
+                          ? 'text-white/90'
+                          : isPreviewing
+                            ? 'text-[#0E7490]'
+                            : status !== 'PENDING'
+                              ? 'text-[#64747D]'
+                              : 'text-[#4B6170]'
+                      }`}
+                    >
+                      · {stop.placeName}
+                    </Text>
+                  </ScalePressable>
+                );
+              })}
+            </ScrollView>
           </View>
         ) : null}
 

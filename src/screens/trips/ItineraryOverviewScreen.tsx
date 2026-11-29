@@ -1,7 +1,8 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Alert, Image, Pressable, View } from 'react-native';
 import { Text } from '../../ui/Typography';
+import { useI18n } from '../../i18n/I18nProvider';
 import { ClientApiError, errorMessage } from '../../api/http';
 import {
   tripFlowApi,
@@ -23,8 +24,9 @@ import { Button } from '../../ui/Button';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Header, Screen } from '../../ui/Screen';
 import { EmptyState, Notice } from '../../ui/States';
-import { ListCardSkeleton, ScalePressable } from '../../ui/Motion';
-import { formatDate, formatNumber, formatTime } from '../../utils/format';
+import { FadeInView, ListCardSkeleton, ScalePressable } from '../../ui/Motion';
+import { Toast, useToast } from '../../ui/Toast';
+import { formatDate, formatNumber, formatTime, todayIso } from '../../utils/format';
 import { PLAN_STATUS_INFO } from '../../utils/planStatus';
 
 const FEEDBACK_PROMPT_DELAY_MS = 1_000;
@@ -114,6 +116,7 @@ function DayCard({
   dayExecutionStatus,
   starting,
   canStart,
+  startLocked,
   onStart,
   onOpen,
   onEdit,
@@ -124,6 +127,7 @@ function DayCard({
   dayExecutionStatus?: string;
   starting?: boolean;
   canStart?: boolean;
+  startLocked?: boolean;
   onStart?: () => void;
   onOpen: () => void;
   onEdit?: (activity: ItineraryActivity, mode: EditMode) => void;
@@ -171,78 +175,98 @@ function DayCard({
       ) : (
         <View className="p-4">
           {activities.map((activity, index) => (
-            <View key={activity.itemId} className="flex-row gap-3 pb-4">
-              <View className="items-center">
-                <View className="h-8 w-8 items-center justify-center rounded-full border border-[#CCE4E6] bg-[#ECF7F9]">
-                  <Text className="text-[12px] font-extrabold text-[#0891B2]">{index + 1}</Text>
-                </View>
-                {index < activities.length - 1 ? (
-                  <View className="mt-1 w-0.5 flex-1 bg-[#DCEBEC]" />
-                ) : null}
-              </View>
-              <View className="min-w-0 flex-1">
-                {activity.travelTimeMinutes != null && activity.travelTimeMinutes > 0 ? (
-                  <View className="mb-1.5 flex-row items-center gap-1">
-                    <Icon name="directions-car" size={15} color={colors.primary} />
-                    <Text className="text-[11px] text-[#61757A]">
-                      Di chuyển ước tính · {activity.travelTimeMinutes} phút
-                      {activity.transportModeName ? ` · ${activity.transportModeName}` : ''}
-                    </Text>
+            /* Hiệu ứng xuất hiện so le từng hoạt động trong ngày */
+            <FadeInView key={activity.itemId} delay={Math.min(index * 55, 280)} offset={10}>
+              <View className="flex-row gap-3 pb-4">
+                <View className="items-center">
+                  <View className="h-8 w-8 items-center justify-center rounded-full border border-[#CCE4E6] bg-[#ECF7F9]">
+                    <Text className="text-[12px] font-extrabold text-[#0891B2]">{index + 1}</Text>
                   </View>
-                ) : null}
-                <View className="rounded-2xl border border-[#E5EDED] bg-[#FCFDFD] p-3">
-                  <View className="flex-row items-center justify-between">
-                    <View className="flex-row items-center gap-1 rounded-lg bg-[#E8F4F6] px-2 py-1">
-                      <Icon name="schedule" size={14} color={colors.primaryStrong} />
-                      <Text className="text-[11.5px] font-bold text-[#0E7490]">
-                        {formatTime(activity.startTime)} – {formatTime(activity.endTime)}
+                  {index < activities.length - 1 ? (
+                    <View className="mt-1 w-0.5 flex-1 bg-[#DCEBEC]" />
+                  ) : null}
+                </View>
+                <View className="min-w-0 flex-1">
+                  {activity.travelTimeMinutes != null && activity.travelTimeMinutes > 0 ? (
+                    <View className="mb-1.5 flex-row items-center gap-1">
+                      <Icon name="directions-car" size={15} color={colors.primary} />
+                      <Text className="text-[11px] text-[#61757A]">
+                        Di chuyển ước tính · {activity.travelTimeMinutes} phút
+                        {activity.transportModeName ? ` · ${activity.transportModeName}` : ''}
                       </Text>
                     </View>
-                    <Text className="text-[11.5px] font-bold text-[#163142]">
-                      {money(activity.estimatedCost, currency)}
-                    </Text>
-                  </View>
-                  <Text className="mt-2 text-[14.5px] font-extrabold leading-5 text-[#163142]">
-                    {activity.placeName}
-                  </Text>
-                  {activity.placeAddress ? (
-                    <Text
-                      numberOfLines={2}
-                      className="mt-1 text-[11.5px] leading-[17px] text-[#61757A]"
-                    >
-                      {activity.placeAddress}
-                    </Text>
                   ) : null}
-                  {activity.notes ? (
-                    <Text className="mt-2 rounded-lg bg-[#F0F5F5] p-2.5 text-[11.5px] leading-[17px] text-[#506775]">
-                      {activity.notes}
-                    </Text>
-                  ) : null}
-                  {onEdit && activity.status === 'PLANNED' ? (
-                    <View className="mt-3 flex-row flex-wrap gap-2 border-t border-[#E5EDED] pt-2.5">
-                      {(
-                        [
-                          { mode: 'time', icon: 'schedule', label: 'Đổi giờ' },
-                          { mode: 'replace', icon: 'edit-location-alt', label: 'Thay địa điểm' },
-                          { mode: 'swap', icon: 'swap-horiz', label: 'Hoán đổi' },
-                        ] as const
-                      ).map((action) => (
-                        <Pressable
-                          key={action.mode}
-                          onPress={() => onEdit(activity, action.mode)}
-                          className="flex-row items-center gap-1 rounded-lg border border-[#DCE9E5] bg-white px-2.5 py-1.5"
-                        >
-                          <Icon name={action.icon} size={15} color="#086B60" />
-                          <Text className="text-[11px] font-semibold text-[#086B60]">
-                            {action.label}
-                          </Text>
-                        </Pressable>
-                      ))}
+                  <View className="rounded-2xl border border-[#E5EDED] bg-[#FCFDFD] p-3">
+                    <View className="flex-row items-center justify-between">
+                      <View className="flex-row items-center gap-1 rounded-lg bg-[#E8F4F6] px-2 py-1">
+                        <Icon name="schedule" size={14} color={colors.primaryStrong} />
+                        <Text className="text-[11.5px] font-bold text-[#0E7490]">
+                          {formatTime(activity.startTime)} – {formatTime(activity.endTime)}
+                        </Text>
+                      </View>
+                      <Text className="text-[11.5px] font-bold text-[#163142]">
+                        {money(activity.estimatedCost, currency)}
+                      </Text>
                     </View>
-                  ) : null}
+                    <View className="mt-2.5 flex-row items-start gap-2.5">
+                      {/* Ảnh thumbnail địa điểm bo góc kèm icon dự phòng nếu chưa có ảnh */}
+                      <View className="h-[58px] w-[58px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E2EAEA] bg-[#E8F5F7]">
+                        {activity.imageUrl ? (
+                          <Image
+                            source={{ uri: activity.imageUrl }}
+                            className="h-full w-full"
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <Icon name="place" size={24} color={colors.primary} />
+                        )}
+                      </View>
+                      <View className="min-w-0 flex-1">
+                        <Text className="text-[14.5px] font-extrabold leading-5 text-[#163142]">
+                          {activity.placeName}
+                        </Text>
+                        {activity.placeAddress ? (
+                          <Text
+                            numberOfLines={2}
+                            className="mt-1 text-[11.5px] leading-[17px] text-[#61757A]"
+                          >
+                            {activity.placeAddress}
+                          </Text>
+                        ) : null}
+                      </View>
+                    </View>
+                    {activity.notes ? (
+                      <Text className="mt-2 rounded-lg bg-[#F0F5F5] p-2.5 text-[11.5px] leading-[17px] text-[#506775]">
+                        {activity.notes}
+                      </Text>
+                    ) : null}
+                    {onEdit && activity.status === 'PLANNED' ? (
+                      <View className="mt-3 flex-row flex-wrap gap-2 border-t border-[#E5EDED] pt-2.5">
+                        {(
+                          [
+                            { mode: 'time', icon: 'schedule', label: 'Đổi giờ' },
+                            { mode: 'replace', icon: 'edit-location-alt', label: 'Thay địa điểm' },
+                            { mode: 'swap', icon: 'swap-horiz', label: 'Hoán đổi' },
+                          ] as const
+                        ).map((action) => (
+                          <ScalePressable
+                            key={action.mode}
+                            scaleTo={0.95}
+                            onPress={() => onEdit(activity, action.mode)}
+                            className="flex-row items-center gap-1 rounded-lg border border-[#DCE9E5] bg-white px-2.5 py-1.5"
+                          >
+                            <Icon name={action.icon} size={15} color="#086B60" />
+                            <Text className="text-[11px] font-semibold text-[#086B60]">
+                              {action.label}
+                            </Text>
+                          </ScalePressable>
+                        ))}
+                      </View>
+                    ) : null}
+                  </View>
                 </View>
               </View>
-            </View>
+            </FadeInView>
           ))}
         </View>
       )}
@@ -262,10 +286,24 @@ function DayCard({
               disabled={starting}
               onPress={onStart}
               style={{ opacity: starting ? 0.6 : 1 }}
-              className="flex-row items-center justify-center gap-1.5 rounded-xl bg-[#0E7490] px-4 py-3"
+              className={`flex-row items-center justify-center gap-1.5 rounded-xl px-4 py-3 ${
+                startLocked && dayExecutionStatus !== 'IN_PROGRESS'
+                  ? 'border border-[#D7E3E5] bg-[#EEF3F5]'
+                  : 'bg-[#0E7490]'
+              }`}
             >
-              <Icon name="navigation" size={18} color="#FFFFFF" />
-              <Text className="text-[13px] font-bold text-white">
+              <Icon
+                name={startLocked && dayExecutionStatus !== 'IN_PROGRESS' ? 'lock' : 'navigation'}
+                size={18}
+                color={startLocked && dayExecutionStatus !== 'IN_PROGRESS' ? '#647B84' : '#FFFFFF'}
+              />
+              <Text
+                className={`text-[13px] font-bold ${
+                  startLocked && dayExecutionStatus !== 'IN_PROGRESS'
+                    ? 'text-[#647B84]'
+                    : 'text-white'
+                }`}
+              >
                 {starting
                   ? 'Đang mở...'
                   : dayExecutionStatus === 'IN_PROGRESS'
@@ -312,6 +350,7 @@ export default function ItineraryOverviewScreen({
 }: RootScreenProps<'Itinerary'>) {
   const { planId } = route.params;
   const { user } = useAuth();
+  const { t } = useI18n();
   const [creationWarnings, setCreationWarnings] = useState<string[]>(route.params.warnings ?? []);
   const [overview, setOverview] = useState<ItineraryOverview | null>(null);
   const [loading, setLoading] = useState(true);
@@ -327,7 +366,7 @@ export default function ItineraryOverviewScreen({
   const [addDay, setAddDay] = useState<ItineraryOverviewDay | null>(null);
   const [dayStatuses, setDayStatuses] = useState<Record<number, string>>({});
   const [startingDay, setStartingDay] = useState<number | null>(null);
-  const [startError, setStartError] = useState<string | null>(null);
+  const [toast, showToast] = useToast();
   const [savedNotice, setSavedNotice] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [tripFeedback, setTripFeedback] = useState<TripFeedbackResponse | null>(null);
@@ -379,8 +418,14 @@ export default function ItineraryOverviewScreen({
     [overview],
   );
   const totalActivities = days.reduce((sum, day) => sum + day.activities.length, 0);
-  const canEdit =
-    (planStatus === 'DRAFT' || planStatus === 'PLANNED') && overview?.status === 'ACTIVE';
+  // Khóa chỉnh sửa theo từng ngày: chỉ cho thêm/sửa ở các ngày chưa bắt đầu (NOT_STARTED),
+  // miễn chuyến đi chưa hoàn thành (COMPLETED) hoặc đã hủy (CANCELLED).
+  const planNotFinished = planStatus !== 'COMPLETED' && planStatus !== 'CANCELLED';
+  const canEditDay = (dayNumber: number) =>
+    planNotFinished &&
+    overview?.status === 'ACTIVE' &&
+    (dayStatuses[dayNumber] ?? 'NOT_STARTED') === 'NOT_STARTED';
+  const canEdit = planNotFinished && overview?.status === 'ACTIVE';
   const currency = overview?.currency ?? 'VND';
 
   const header = (
@@ -536,7 +581,6 @@ export default function ItineraryOverviewScreen({
         </Pressable>
       </View>
 
-      {startError ? <Notice tone="warning">{startError}</Notice> : null}
       {savedNotice ? <Notice tone="success">Đã lưu thay đổi lịch trình.</Notice> : null}
 
       {days.length === 0 ? (
@@ -555,25 +599,70 @@ export default function ItineraryOverviewScreen({
                 dayExecutionStatus={dayStatuses[day.dayNumber]}
                 starting={startingDay === day.dayNumber}
                 canStart={planStatus !== 'CANCELLED' && overview.status === 'ACTIVE'}
+                startLocked={
+                  day.dayNumber > 1 &&
+                  days.some(
+                    (d) => d.dayNumber < day.dayNumber && dayStatuses[d.dayNumber] !== 'COMPLETED',
+                  )
+                }
                 onStart={() => {
                   if (startingDay !== null) return;
-                  setStartError(null);
                   if (dayStatuses[day.dayNumber] === 'IN_PROGRESS') {
                     navigation.navigate('LiveMap', { planId, day: day.dayNumber });
                     return;
                   }
-                  setStartingDay(day.dayNumber);
-                  tripFlowApi
-                    .startTripDay(planId, day.dayNumber)
-                    .then(() => navigation.navigate('LiveMap', { planId, day: day.dayNumber }))
-                    .catch((caught: unknown) => setStartError(errorMessage(caught)))
-                    .finally(() => setStartingDay(null));
+                  if (day.dayNumber > 1) {
+                    const prevNotDone = days.find(
+                      (d) =>
+                        d.dayNumber < day.dayNumber && dayStatuses[d.dayNumber] !== 'COMPLETED',
+                    );
+                    if (prevNotDone) {
+                      showToast(`Bạn cần hoàn thành Ngày ${prevNotDone.dayNumber} trước.`);
+                      return;
+                    }
+                  }
+                  const runStart = () => {
+                    setStartingDay(day.dayNumber);
+                    tripFlowApi
+                      .startTripDay(planId, day.dayNumber)
+                      .then(() => navigation.navigate('LiveMap', { planId, day: day.dayNumber }))
+                      .catch((caught: unknown) => showToast(errorMessage(caught)))
+                      .finally(() => setStartingDay(null));
+                  };
+                  const today = todayIso();
+                  if (day.visitDate && today < day.visitDate) {
+                    const isFirstDay = day.dayNumber === 1;
+                    const [yy, mm, dd] = today.split('-').map(Number);
+                    const endDateObj = new Date(
+                      yy,
+                      (mm || 1) - 1,
+                      (dd || 1) + Math.max(0, days.length - 1),
+                    );
+                    const shiftedEnd = `${endDateObj.getFullYear()}-${String(endDateObj.getMonth() + 1).padStart(2, '0')}-${String(endDateObj.getDate()).padStart(2, '0')}`;
+                    const title = isFirstDay
+                      ? 'Bắt đầu chuyến đi sớm?'
+                      : `Bắt đầu Ngày ${day.dayNumber} sớm?`;
+                    const msg = isFirstDay
+                      ? `Chuyến đi dự kiến khởi hành vào ${formatDate(day.visitDate)}. Nếu bắt đầu ngay hôm nay (${formatDate(today)}), toàn bộ lịch trình sẽ tự cập nhật sang ${formatDate(today)} – ${formatDate(shiftedEnd)} để đồng bộ dự báo thời tiết.`
+                      : `Ngày ${day.dayNumber} dự kiến vào ${formatDate(day.visitDate)}. Bạn có chắc muốn bắt đầu sớm ngay hôm nay không?`;
+                    Alert.alert(t(title), t(msg), [
+                      { text: t('Hủy'), style: 'cancel' },
+                      {
+                        text: t(isFirstDay ? 'Bắt đầu ngay hôm nay' : 'Bắt đầu ngay'),
+                        onPress: runStart,
+                      },
+                    ]);
+                    return;
+                  }
+                  runStart();
                 }}
                 onOpen={() => navigation.navigate('ItineraryDay', { planId, day: day.dayNumber })}
                 onEdit={
-                  canEdit ? (activity, mode) => setEditTarget({ day, activity, mode }) : undefined
+                  canEditDay(day.dayNumber)
+                    ? (activity, mode) => setEditTarget({ day, activity, mode })
+                    : undefined
                 }
-                onAdd={canEdit ? () => setAddDay(day) : undefined}
+                onAdd={canEditDay(day.dayNumber) ? () => setAddDay(day) : undefined}
               />
             </View>
           ))}
@@ -645,6 +734,8 @@ export default function ItineraryOverviewScreen({
         onClose={() => setShowFeedback(false)}
         onSubmitted={(feedback) => setTripFeedback(feedback)}
       />
+      {/* Toast nổi tự tắt ở đáy màn hình — luôn thấy dù đang cuộn ở bất kỳ ngày nào */}
+      <Toast message={toast} />
     </Screen>
   );
 }

@@ -500,32 +500,35 @@ export default function MyTripsScreen() {
                 <Text className="text-[14px] font-semibold text-[#13364A]">Sửa kế hoạch</Text>
               </Pressable>
             ) : null}
-            {(menuPlan.allowedNextStatuses ?? []).map((status) => {
-              const action = PLAN_STATUS_ACTION[status];
-              if (!action) return null;
-              return (
-                <Pressable
-                  key={status}
-                  onPress={() => {
-                    const plan = menuPlan;
-                    setMenuPlan(null);
-                    changeStatus(plan, status);
-                  }}
-                  className="flex-row items-center gap-3 rounded-xl px-2 py-3"
-                >
-                  <Icon
-                    name={action.icon}
-                    size={20}
-                    color={action.danger ? '#AD3232' : colors.primary}
-                  />
-                  <Text
-                    className={`text-[14px] font-semibold ${action.danger ? 'text-[#AD3232]' : 'text-[#13364A]'}`}
+            {/* Bản nháp không hiện nút "Chốt kế hoạch" (tránh chốt kế hoạch trống chưa chọn điểm/chưa xếp lịch) */}
+            {(menuPlan.allowedNextStatuses ?? [])
+              .filter((status) => !(menuPlan.status === 'DRAFT' && status === 'PLANNED'))
+              .map((status) => {
+                const action = PLAN_STATUS_ACTION[status];
+                if (!action) return null;
+                return (
+                  <Pressable
+                    key={status}
+                    onPress={() => {
+                      const plan = menuPlan;
+                      setMenuPlan(null);
+                      changeStatus(plan, status);
+                    }}
+                    className="flex-row items-center gap-3 rounded-xl px-2 py-3"
                   >
-                    {action.label}
-                  </Text>
-                </Pressable>
-              );
-            })}
+                    <Icon
+                      name={action.icon}
+                      size={20}
+                      color={action.danger ? '#AD3232' : colors.primary}
+                    />
+                    <Text
+                      className={`text-[14px] font-semibold ${action.danger ? 'text-[#AD3232]' : 'text-[#13364A]'}`}
+                    >
+                      {action.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             {canDeletePlan(menuPlan) ? (
               <Pressable
                 onPress={() => {

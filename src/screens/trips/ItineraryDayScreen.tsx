@@ -1,7 +1,8 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, Share, View } from 'react-native';
 import { Text } from '../../ui/Typography';
+import { useI18n } from '../../i18n/I18nProvider';
 import { ClientApiError, errorMessage } from '../../api/http';
 import {
   tripFlowApi,
@@ -19,9 +20,9 @@ import { Button, IconButton } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Header, Screen } from '../../ui/Screen';
 import { EmptyState, ErrorState, Notice } from '../../ui/States';
-import { ListCardSkeleton } from '../../ui/Motion';
+import { FadeInView, ListCardSkeleton, ScalePressable } from '../../ui/Motion';
 import { Toast, useToast } from '../../ui/Toast';
-import { formatDate, formatNumber, formatTime } from '../../utils/format';
+import { formatDate, formatNumber, formatTime, todayIso } from '../../utils/format';
 
 const money = (amount: number | null | undefined, currency: string) =>
   amount === null || amount === undefined
@@ -57,79 +58,101 @@ function ActivityCard({
 }) {
   const duration = formatDuration(activity.startTime, activity.endTime);
   return (
-    <View className="flex-row gap-3">
-      <View className="items-center">
-        <View className="mt-2 h-6 w-6 items-center justify-center rounded-full bg-[#DCF5F8]">
-          <Text className="text-[11px] font-extrabold text-[#0E7490]">{index + 1}</Text>
-        </View>
-        {!isLast ? <View className="mt-1 w-0.5 flex-1 bg-[#BBE9EE]" /> : null}
-      </View>
-      <View
-        style={shadow.card}
-        className="mb-4 min-w-0 flex-1 rounded-[18px] border border-[#E8EDF1] bg-white p-3.5"
-      >
-        <View className="flex-row items-center justify-between">
-          <View className="flex-row items-center gap-1">
-            <Icon name="schedule" size={16} color={colors.primary} />
-            <Text className="text-[13.5px] font-extrabold text-[#0891B2]">
-              {formatTime(activity.startTime)} – {formatTime(activity.endTime)}
-            </Text>
+    /* Hiệu ứng xuất hiện so le từng hoạt động khi mở chi tiết ngày */
+    <FadeInView delay={Math.min(index * 55, 280)} offset={10}>
+      <View className="flex-row gap-3">
+        <View className="items-center">
+          <View className="mt-2 h-6 w-6 items-center justify-center rounded-full bg-[#DCF5F8]">
+            <Text className="text-[11px] font-extrabold text-[#0E7490]">{index + 1}</Text>
           </View>
-          {duration ? (
-            <View className="rounded-full bg-[#EFF0FD] px-2.5 py-1">
-              <Text className="text-[10px] font-bold text-[#657796]">{duration}</Text>
+          {!isLast ? <View className="mt-1 w-0.5 flex-1 bg-[#BBE9EE]" /> : null}
+        </View>
+        <View
+          style={shadow.card}
+          className="mb-4 min-w-0 flex-1 rounded-[18px] border border-[#E8EDF1] bg-white p-3.5"
+        >
+          <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center gap-1">
+              <Icon name="schedule" size={16} color={colors.primary} />
+              <Text className="text-[13.5px] font-extrabold text-[#0891B2]">
+                {formatTime(activity.startTime)} – {formatTime(activity.endTime)}
+              </Text>
+            </View>
+            {duration ? (
+              <View className="rounded-full bg-[#EFF0FD] px-2.5 py-1">
+                <Text className="text-[10px] font-bold text-[#657796]">{duration}</Text>
+              </View>
+            ) : null}
+          </View>
+          <ScalePressable
+            scaleTo={0.98}
+            onPress={onOpenPlace}
+            className="mt-2.5 flex-row items-start gap-3"
+          >
+            {/* Ảnh thumbnail địa điểm bo góc kèm icon dự phòng nếu chưa có ảnh */}
+            <View className="h-[62px] w-[62px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-[#E5EEF0] bg-[#E5F3F5]">
+              {activity.imageUrl ? (
+                <Image
+                  source={{ uri: activity.imageUrl }}
+                  className="h-full w-full"
+                  resizeMode="cover"
+                />
+              ) : (
+                <Icon name="place" size={26} color={colors.primary} />
+              )}
+            </View>
+            <View className="min-w-0 flex-1">
+              <Text className="text-[14.5px] font-extrabold leading-5 text-[#13364A]">
+                {activity.placeName}
+              </Text>
+              <Text numberOfLines={2} className="mt-1 text-[11.5px] leading-4 text-[#7E8DA7]">
+                {activity.placeAddress || 'Chưa cập nhật địa chỉ'}
+              </Text>
+              <Text className="mt-1.5 text-[12px] font-extrabold text-[#0891B2]">
+                {money(activity.estimatedCost, currency)}
+              </Text>
+            </View>
+          </ScalePressable>
+          {activity.travelTimeMinutes !== null && activity.travelTimeMinutes > 0 ? (
+            <View className="mt-2.5 flex-row items-center gap-2 rounded-xl bg-[#F4F7FB] px-3 py-2">
+              <Icon name="directions-car" size={15} color="#617388" />
+              <Text className="flex-1 text-[11px] text-[#617388]">
+                Di chuyển ước tính:{' '}
+                <Text className="font-bold">{activity.travelTimeMinutes} phút</Text>
+                {activity.transportModeName ? ` · ${activity.transportModeName}` : ''}
+              </Text>
+            </View>
+          ) : null}
+          {activity.notes ? (
+            <View className="mt-2 flex-row gap-2 rounded-xl bg-[#F0FAFB] px-3 py-2.5">
+              <Icon name="info" size={15} color="#4B6C74" />
+              <Text className="flex-1 text-[11px] leading-[17px] text-[#4B6C74]">
+                {activity.notes}
+              </Text>
+            </View>
+          ) : null}
+          {status && status !== 'PENDING' ? (
+            <View className="mt-2 flex-row items-center gap-1">
+              <Icon
+                name={status === 'COMPLETED' ? 'check-circle' : 'skip-next'}
+                size={15}
+                color={colors.primary}
+              />
+              <Text className="text-[11.5px] font-semibold text-[#0891B2]">
+                {status === 'COMPLETED' ? 'Đã tham quan' : 'Đã bỏ qua'}
+              </Text>
             </View>
           ) : null}
         </View>
-        <Pressable onPress={onOpenPlace} className="mt-2.5">
-          <Text className="text-[14.5px] font-extrabold leading-5 text-[#13364A]">
-            {activity.placeName}
-          </Text>
-          <Text numberOfLines={2} className="mt-1 text-[11.5px] leading-4 text-[#7E8DA7]">
-            {activity.placeAddress || 'Chưa cập nhật địa chỉ'}
-          </Text>
-        </Pressable>
-        <Text className="mt-1.5 text-[12px] font-extrabold text-[#0891B2]">
-          {money(activity.estimatedCost, currency)}
-        </Text>
-        {activity.travelTimeMinutes !== null && activity.travelTimeMinutes > 0 ? (
-          <View className="mt-2.5 flex-row items-center gap-2 rounded-xl bg-[#F4F7FB] px-3 py-2">
-            <Icon name="directions-car" size={15} color="#617388" />
-            <Text className="flex-1 text-[11px] text-[#617388]">
-              Di chuyển ước tính:{' '}
-              <Text className="font-bold">{activity.travelTimeMinutes} phút</Text>
-              {activity.transportModeName ? ` · ${activity.transportModeName}` : ''}
-            </Text>
-          </View>
-        ) : null}
-        {activity.notes ? (
-          <View className="mt-2 flex-row gap-2 rounded-xl bg-[#F0FAFB] px-3 py-2.5">
-            <Icon name="info" size={15} color="#4B6C74" />
-            <Text className="flex-1 text-[11px] leading-[17px] text-[#4B6C74]">
-              {activity.notes}
-            </Text>
-          </View>
-        ) : null}
-        {status && status !== 'PENDING' ? (
-          <View className="mt-2 flex-row items-center gap-1">
-            <Icon
-              name={status === 'COMPLETED' ? 'check-circle' : 'skip-next'}
-              size={15}
-              color={colors.primary}
-            />
-            <Text className="text-[11.5px] font-semibold text-[#0891B2]">
-              {status === 'COMPLETED' ? 'Đã tham quan' : 'Đã bỏ qua'}
-            </Text>
-          </View>
-        ) : null}
       </View>
-    </View>
+    </FadeInView>
   );
 }
 
 /** Chi tiết một ngày + bắt đầu / tiếp tục ngày tham quan — giống ItineraryDetailPage của web */
 export default function ItineraryDayScreen({ navigation, route }: RootScreenProps<'ItineraryDay'>) {
   const { planId, day: dayNumber } = route.params;
+  const { t } = useI18n();
   const [toast, showToast] = useToast();
   const [overview, setOverview] = useState<ItineraryOverview | null>(null);
   const [progress, setProgress] = useState<TripProgressResponse | null>(null);
@@ -223,12 +246,8 @@ export default function ItineraryDayScreen({ navigation, route }: RootScreenProp
     color: activityStatuses.get(activity.itemId) === 'COMPLETED' ? colors.success : undefined,
   }));
 
-  const beginDay = async () => {
+  const executeBeginDay = async () => {
     if (starting) return;
-    if (startBlockedReason) return showToast(startBlockedReason);
-    if (executionStatus === 'IN_PROGRESS')
-      return navigation.navigate('LiveMap', { planId, day: dayNumber });
-    if (executionStatus === 'COMPLETED') return;
     setStarting(true);
     try {
       await tripFlowApi.startTripDay(planId, dayNumber);
@@ -242,6 +261,35 @@ export default function ItineraryDayScreen({ navigation, route }: RootScreenProp
     } finally {
       setStarting(false);
     }
+  };
+
+  const beginDay = () => {
+    if (starting) return;
+    if (startBlockedReason) return showToast(startBlockedReason);
+    if (executionStatus === 'IN_PROGRESS')
+      return navigation.navigate('LiveMap', { planId, day: dayNumber });
+    if (executionStatus === 'COMPLETED') return;
+    // Nếu bắt đầu sớm hơn ngày dự kiến → hiện hộp thoại xác nhận trước khi gọi BE
+    const today = todayIso();
+    if (currentDay?.visitDate && today < currentDay.visitDate) {
+      const isFirstDay = dayNumber === 1;
+      const [yy, mm, dd] = today.split('-').map(Number);
+      const endDateObj = new Date(yy, (mm || 1) - 1, (dd || 1) + Math.max(0, days.length - 1));
+      const shiftedEnd = `${endDateObj.getFullYear()}-${String(endDateObj.getMonth() + 1).padStart(2, '0')}-${String(endDateObj.getDate()).padStart(2, '0')}`;
+      const title = isFirstDay ? 'Bắt đầu chuyến đi sớm?' : `Bắt đầu Ngày ${dayNumber} sớm?`;
+      const msg = isFirstDay
+        ? `Chuyến đi dự kiến khởi hành vào ${formatDate(currentDay.visitDate)}. Nếu bắt đầu ngay hôm nay (${formatDate(today)}), toàn bộ lịch trình sẽ tự cập nhật sang ${formatDate(today)} – ${formatDate(shiftedEnd)} để đồng bộ dự báo thời tiết.`
+        : `Ngày ${dayNumber} dự kiến vào ${formatDate(currentDay.visitDate)}. Bạn có chắc muốn bắt đầu sớm ngay hôm nay không?`;
+      Alert.alert(t(title), t(msg), [
+        { text: t('Hủy'), style: 'cancel' },
+        {
+          text: t(isFirstDay ? 'Bắt đầu ngay hôm nay' : 'Bắt đầu ngay'),
+          onPress: () => void executeBeginDay(),
+        },
+      ]);
+      return;
+    }
+    void executeBeginDay();
   };
 
   const shareDay = () => {
@@ -345,7 +393,17 @@ export default function ItineraryDayScreen({ navigation, route }: RootScreenProp
           Lịch trình · Phiên bản {overview.versionNumber}
         </Text>
         <Text className="mt-1.5 text-[20px] font-extrabold leading-6 text-white">
-          Ngày {currentDay.dayNumber}: {currentDay.title || formatDate(currentDay.visitDate)}
+          {(() => {
+            const rawTitle = currentDay.title?.trim() ?? '';
+            const defaultLabel = `Ngày ${currentDay.dayNumber}`;
+            if (
+              !rawTitle ||
+              rawTitle.toLocaleLowerCase('vi') === defaultLabel.toLocaleLowerCase('vi')
+            ) {
+              return `${defaultLabel} · ${overview.destination}`;
+            }
+            return `${defaultLabel}: ${rawTitle}`;
+          })()}
         </Text>
         <Text className="mt-1 text-[12.5px] text-[#DFF2F4]">
           {formatDate(currentDay.visitDate)} · {activities.length} hoạt động
