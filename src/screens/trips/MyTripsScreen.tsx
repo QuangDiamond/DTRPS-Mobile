@@ -1,6 +1,14 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Pressable, Share, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Pressable,
+  ScrollView,
+  Share,
+  View,
+} from 'react-native';
 import { Text } from '../../ui/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ClientApiError, errorMessage } from '../../api/http';
@@ -25,11 +33,36 @@ import {
   planStatusInfo,
 } from '../../utils/planStatus';
 
-type TripFilter = 'ongoing' | 'finished';
+type TripFilter = 'all' | 'in_progress' | 'planned' | 'draft' | 'finished';
 const FILTERS: { id: TripFilter; label: string }[] = [
-  { id: 'ongoing', label: 'Chưa hoàn tất' },
+  { id: 'all', label: 'Tất cả' },
+  { id: 'in_progress', label: 'Đang diễn ra' },
+  { id: 'planned', label: 'Đã lên kế hoạch' },
+  { id: 'draft', label: 'Bản nháp' },
   { id: 'finished', label: 'Đã kết thúc' },
 ];
+
+const EMPTY_TITLE: Record<TripFilter, string> = {
+  all: 'Chưa có chuyến đi nào',
+  in_progress: 'Không có chuyến đi đang diễn ra',
+  planned: 'Chưa có chuyến đi đã lên kế hoạch',
+  draft: 'Không có bản nháp nào',
+  finished: 'Chưa có chuyến đi nào kết thúc',
+};
+
+function matchesTripFilter(plan: TravelPlanResponse, filter: TripFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'in_progress') return plan.status === 'IN_PROGRESS';
+  if (filter === 'planned') return plan.status === 'PLANNED';
+  if (filter === 'draft') return plan.status === 'DRAFT';
+  return isPlanFinished(plan);
+}
+
+function primaryActionLabel(plan: TravelPlanResponse): string {
+  if (plan.status === 'DRAFT') return 'Tiếp tục lập kế hoạch';
+  if (isPlanFinished(plan)) return 'Xem lại hành trình';
+  return 'Mở chuyến đi';
+}
 
 const money = (amount: number | null, currency: string, empty: string) =>
   amount === null || amount === undefined ? empty : `${formatNumber(amount)} ${currency}`;
@@ -54,8 +87,8 @@ function TripCard({
   onSuggestions: () => void;
 }) {
   const status = planStatusInfo(plan.status);
-  const hasMenu =
-    canEditPlan(plan) || canDeletePlan(plan) || (plan.allowedNextStatuses ?? []).length > 0;
+  const editable = canEditPlan(plan);
+  const hasMenu = editable || canDeletePlan(plan) || (plan.allowedNextStatuses ?? []).length > 0;
   return (
     <View style={shadow.card} className="rounded-[22px] bg-white p-2.5">
       <View className="h-[150px] justify-between overflow-hidden rounded-[18px] bg-[#0891B2] p-3">
@@ -157,26 +190,31 @@ function TripCard({
                 <Icon name="route" size={18} color="#FFFFFF" />
               )}
               <Text className="text-[12.5px] font-bold text-white">
-                {opening ? 'Đang kiểm tra...' : 'Mở chuyến đi'}
+                {opening ? 'Đang kiểm tra...' : primaryActionLabel(plan)}
               </Text>
             </ScalePressable>
           </View>
-          <ScalePressable
-            scaleTo={0.9}
-            onPress={onSelected}
-            accessibilityLabel={`Địa điểm đã chọn của ${plan.title}`}
-            className="h-11 w-11 items-center justify-center rounded-full bg-[#ECFEFF]"
-          >
-            <Icon name="shopping-basket" size={20} color={colors.primaryStrong} />
-          </ScalePressable>
-          <ScalePressable
-            scaleTo={0.9}
-            onPress={onSuggestions}
-            accessibilityLabel={`Danh sách địa điểm cho ${plan.title}`}
-            className="h-11 w-11 items-center justify-center rounded-full bg-[#ECFEFF]"
-          >
-            <Icon name="add-location-alt" size={20} color={colors.primaryStrong} />
-          </ScalePressable>
+          {/* Chỉ hiện nút giỏ & thêm địa điểm khi kế hoạch còn quyền sửa (DRAFT hoặc PLANNED) */}
+          {editable ? (
+            <>
+              <ScalePressable
+                scaleTo={0.9}
+                onPress={onSelected}
+                accessibilityLabel={`Địa điểm đã chọn của ${plan.title}`}
+                className="h-11 w-11 items-center justify-center rounded-full bg-[#ECFEFF]"
+              >
+                <Icon name="shopping-basket" size={20} color={colors.primaryStrong} />
+              </ScalePressable>
+              <ScalePressable
+                scaleTo={0.9}
+                onPress={onSuggestions}
+                accessibilityLabel={`Danh sách địa điểm cho ${plan.title}`}
+                className="h-11 w-11 items-center justify-center rounded-full bg-[#ECFEFF]"
+              >
+                <Icon name="add-location-alt" size={20} color={colors.primaryStrong} />
+              </ScalePressable>
+            </>
+          ) : null}
         </View>
       </View>
     </View>
@@ -189,7 +227,7 @@ export default function MyTripsScreen() {
   const navigation = useRootNav();
   const [toast, showToast] = useToast();
   const [plans, setPlans] = useState<TravelPlanResponse[]>([]);
-  const [filter, setFilter] = useState<TripFilter>('ongoing');
+  const [filter, setFilter] = useState<TripFilter>('all');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -228,12 +266,13 @@ export default function MyTripsScreen() {
   }
 
   const counts: Record<TripFilter, number> = {
-    ongoing: plans.filter((plan) => !isPlanFinished(plan)).length,
+    all: plans.length,
+    in_progress: plans.filter((plan) => plan.status === 'IN_PROGRESS').length,
+    planned: plans.filter((plan) => plan.status === 'PLANNED').length,
+    draft: plans.filter((plan) => plan.status === 'DRAFT').length,
     finished: plans.filter(isPlanFinished).length,
   };
-  const visiblePlans = plans.filter((plan) =>
-    filter === 'finished' ? isPlanFinished(plan) : !isPlanFinished(plan),
-  );
+  const visiblePlans = plans.filter((plan) => matchesTripFilter(plan, filter));
 
   // Backend không đổi status khi tạo itinerary → kiểm tra lịch trình đang dùng (giống web)
   const openPlan = async (plan: TravelPlanResponse) => {
@@ -344,21 +383,57 @@ export default function MyTripsScreen() {
                 <Icon name="add" size={26} color="#FFFFFF" />
               </Pressable>
             </View>
-            <View className="mt-4 flex-row rounded-2xl bg-[#EEF5F7] p-1">
-              {FILTERS.map((item) => (
-                <Pressable
-                  key={item.id}
-                  onPress={() => setFilter(item.id)}
-                  className={`flex-1 items-center rounded-xl py-2.5 ${filter === item.id ? 'bg-white' : ''}`}
-                >
-                  <Text
-                    className={`text-[13px] font-bold ${filter === item.id ? 'text-[#0E7490]' : 'text-[#72818C]'}`}
+            {/* Bộ lọc 5 trạng thái tách riêng Bản nháp (cuộn ngang, nhún lò xo ScalePressable) */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingTop: 14, paddingBottom: 2 }}
+            >
+              {FILTERS.map((item) => {
+                const selected = filter === item.id;
+                const isDraft = item.id === 'draft';
+                return (
+                  <ScalePressable
+                    key={item.id}
+                    scaleTo={0.94}
+                    onPress={() => setFilter(item.id)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 6,
+                      borderRadius: 999,
+                      paddingHorizontal: 13,
+                      paddingVertical: 8,
+                      borderWidth: 1,
+                      borderColor: selected
+                        ? isDraft
+                          ? '#D97706'
+                          : '#0E7490'
+                        : isDraft
+                          ? '#FDE68A'
+                          : '#DCEBEF',
+                      backgroundColor: selected
+                        ? isDraft
+                          ? '#D97706'
+                          : '#0E7490'
+                        : isDraft
+                          ? '#FFFBEB'
+                          : '#FFFFFF',
+                    }}
                   >
-                    {item.label} ({counts[item.id]})
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+                    <Text
+                      style={{
+                        fontSize: 12.5,
+                        fontWeight: '700',
+                        color: selected ? '#FFFFFF' : isDraft ? '#92400E' : '#4A6074',
+                      }}
+                    >
+                      {item.label} ({counts[item.id]})
+                    </Text>
+                  </ScalePressable>
+                );
+              })}
+            </ScrollView>
           </View>
         }
         renderItem={({ item, index }) => (
@@ -383,16 +458,14 @@ export default function MyTripsScreen() {
           ) : (
             <EmptyState
               icon="luggage"
-              title={
-                filter === 'finished' ? 'Chưa có chuyến đi nào kết thúc' : 'Chưa có kế hoạch nào'
-              }
+              title={EMPTY_TITLE[filter]}
               message={
                 filter === 'finished'
                   ? undefined
                   : 'Tạo kế hoạch đầu tiên, SmartTravel sẽ gợi ý địa điểm phù hợp cho bạn.'
               }
               action={
-                filter === 'ongoing' ? (
+                filter === 'all' || filter === 'draft' ? (
                   <Button
                     title="Tạo chuyến đi"
                     icon="add"

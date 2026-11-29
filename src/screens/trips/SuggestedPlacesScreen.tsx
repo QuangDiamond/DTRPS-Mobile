@@ -20,7 +20,7 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Header, Screen } from '../../ui/Screen';
 import { EmptyState, ErrorState, Notice } from '../../ui/States';
-import { PlaceCardSkeleton } from '../../ui/Motion';
+import { FadeInView, PlaceCardSkeleton, ScalePressable } from '../../ui/Motion';
 import { hapticLight } from '../../ui/haptic';
 import { countDays, formatMoney } from '../../utils/format';
 
@@ -234,7 +234,9 @@ function PartnerCard({
           </View>
         </View>
       </Pressable>
-      <Pressable
+      {/* Hiệu ứng nhún lò xo (ScalePressable) khi bấm nút chọn Đối tác */}
+      <ScalePressable
+        scaleTo={0.95}
         onPress={onToggle}
         disabled={busy}
         style={{ backgroundColor: selected ? '#DBEAFE' : '#1D4ED8', opacity: busy ? 0.6 : 1 }}
@@ -251,7 +253,7 @@ function PartnerCard({
         >
           {selected ? 'Đã chọn · Bỏ chọn' : 'Thêm vào kế hoạch'}
         </Text>
-      </Pressable>
+      </ScalePressable>
     </View>
   );
 }
@@ -307,7 +309,9 @@ function FavoriteSuggestionCard({
         </View>
       </Pressable>
       <View className="px-2.5 pb-2.5 pt-1">
-        <Pressable
+        {/* Hiệu ứng nhún lò xo (ScalePressable) khi bấm nút chọn địa điểm Yêu thích */}
+        <ScalePressable
+          scaleTo={0.95}
           onPress={onToggle}
           disabled={busy}
           style={{ backgroundColor: selected ? '#FFE4E6' : '#E11D48', opacity: busy ? 0.6 : 1 }}
@@ -324,7 +328,7 @@ function FavoriteSuggestionCard({
           >
             {selected ? 'Đã chọn · Bỏ chọn' : 'Thêm vào kế hoạch'}
           </Text>
-        </Pressable>
+        </ScalePressable>
       </View>
     </View>
   );
@@ -597,72 +601,76 @@ export default function SuggestedPlacesScreen({
         </View>
       ) : null}
 
-      {/* Khu Đối tác đã xác minh (Tông Xanh Dương nhận diện riêng) */}
+      {/* Khu Đối tác đã xác minh (Tông Xanh Dương, hiệu ứng trượt hiện mượt FadeInView) */}
       {partners.length > 0 ? (
-        <View className="mb-4 rounded-[20px] border border-[#BFDBFE] bg-[#EFF6FF] p-3">
-          <View className="flex-row items-center gap-1.5">
-            <Icon name="verified" size={18} color="#1D4ED8" />
-            <Text className="flex-1 text-[13.5px] font-extrabold text-[#1E3A8A]">
-              Đối tác tại {plan.destination}
-            </Text>
-            <View className="rounded-full bg-[#2563EB] px-2 py-0.5">
-              <Text className="text-[10.5px] font-bold text-white">{partners.length}</Text>
+        <FadeInView offset={10} duration={260}>
+          <View className="mb-4 rounded-[20px] border border-[#BFDBFE] bg-[#EFF6FF] p-3">
+            <View className="flex-row items-center gap-1.5">
+              <Icon name="verified" size={18} color="#1D4ED8" />
+              <Text className="flex-1 text-[13.5px] font-extrabold text-[#1E3A8A]">
+                Đối tác tại {plan.destination}
+              </Text>
+              <View className="rounded-full bg-[#2563EB] px-2 py-0.5">
+                <Text className="text-[10.5px] font-bold text-white">{partners.length}</Text>
+              </View>
             </View>
+            <Text className="mb-3 mt-1 text-[11px] leading-4 text-[#3B5998]">
+              Địa điểm do doanh nghiệp đã được xác minh đăng ký. Không tính vào % phù hợp.
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 10, paddingBottom: 2 }}
+            >
+              {partners.map((partner) => (
+                <PartnerCard
+                  key={partner.placeId}
+                  place={partner}
+                  selected={selectedIds.has(partner.placeId)}
+                  busy={busyPlaceId !== null}
+                  onOpen={() => openDetail(partner.placeId)}
+                  onToggle={() => void togglePlace(partner.placeId)}
+                />
+              ))}
+            </ScrollView>
           </View>
-          <Text className="mb-3 mt-1 text-[11px] leading-4 text-[#3B5998]">
-            Địa điểm do doanh nghiệp đã được xác minh đăng ký. Không tính vào % phù hợp.
-          </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 10, paddingBottom: 2 }}
-          >
-            {partners.map((partner) => (
-              <PartnerCard
-                key={partner.placeId}
-                place={partner}
-                selected={selectedIds.has(partner.placeId)}
-                busy={busyPlaceId !== null}
-                onOpen={() => openDetail(partner.placeId)}
-                onToggle={() => void togglePlace(partner.placeId)}
-              />
-            ))}
-          </ScrollView>
-        </View>
+        </FadeInView>
       ) : null}
 
-      {/* Khu Yêu thích tại tỉnh đến (Tông Hồng San Hô nhận diện riêng, vẫn hiện % phù hợp AI) */}
+      {/* Khu Yêu thích tại tỉnh đến (Tông Hồng San Hô, hiệu ứng trượt hiện mượt FadeInView, vẫn giữ % phù hợp) */}
       {favoritePlaces.length > 0 ? (
-        <View className="mb-4 rounded-[20px] border border-[#FECDD3] bg-[#FFF1F2] p-3">
-          <View className="flex-row items-center gap-1.5">
-            <Icon name="favorite" size={18} color="#E11D48" />
-            <Text className="flex-1 text-[13.5px] font-extrabold text-[#881337]">
-              Yêu thích của bạn tại {plan.destination}
-            </Text>
-            <View className="rounded-full bg-[#E11D48] px-2 py-0.5">
-              <Text className="text-[10.5px] font-bold text-white">{favoritePlaces.length}</Text>
+        <FadeInView delay={60} offset={10} duration={260}>
+          <View className="mb-4 rounded-[20px] border border-[#FECDD3] bg-[#FFF1F2] p-3">
+            <View className="flex-row items-center gap-1.5">
+              <Icon name="favorite" size={18} color="#E11D48" />
+              <Text className="flex-1 text-[13.5px] font-extrabold text-[#881337]">
+                Yêu thích của bạn tại {plan.destination}
+              </Text>
+              <View className="rounded-full bg-[#E11D48] px-2 py-0.5">
+                <Text className="text-[10.5px] font-bold text-white">{favoritePlaces.length}</Text>
+              </View>
             </View>
+            <Text className="mb-3 mt-1 text-[11px] leading-4 text-[#9F1239]">
+              Các địa điểm bạn đã thả tim tại {plan.destination}, kèm % phù hợp theo chuyến đi này.
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 10, paddingBottom: 2 }}
+            >
+              {favoritePlaces.map((fav) => (
+                <FavoriteSuggestionCard
+                  key={`fav-${fav.placeId}`}
+                  place={fav}
+                  selected={selectedIds.has(fav.placeId)}
+                  busy={busyPlaceId !== null}
+                  onOpen={() => openDetail(fav.placeId)}
+                  onToggle={() => void togglePlace(fav.placeId)}
+                />
+              ))}
+            </ScrollView>
           </View>
-          <Text className="mb-3 mt-1 text-[11px] leading-4 text-[#9F1239]">
-            Các địa điểm bạn đã thả tim tại {plan.destination}, kèm % phù hợp theo chuyến đi này.
-          </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 10, paddingBottom: 2 }}
-          >
-            {favoritePlaces.map((fav) => (
-              <FavoriteSuggestionCard
-                key={`fav-${fav.placeId}`}
-                place={fav}
-                selected={selectedIds.has(fav.placeId)}
-                busy={busyPlaceId !== null}
-                onOpen={() => openDetail(fav.placeId)}
-                onToggle={() => void togglePlace(fav.placeId)}
-              />
-            ))}
-          </ScrollView>
-        </View>
+        </FadeInView>
       ) : null}
 
       <ScrollView
