@@ -7,6 +7,7 @@ import { colors, shadow } from '../theme';
 import { Cover } from '../ui/Bits';
 import { Icon, type IconName } from '../ui/Icon';
 import { ScalePressable } from '../ui/Motion';
+import { hapticLight } from '../ui/haptic';
 
 export const GROUP_ICONS: Record<string, IconName> = {
   lodging: 'hotel',
@@ -43,7 +44,11 @@ export function FavoriteButton({ placeId, size = 36 }: { placeId: number; size?:
 
   return (
     <Pressable
-      onPress={() => toggleFavorite(placeId)}
+      onPress={() => {
+        // Rung xúc giác nhẹ khi thả tim yêu thích
+        hapticLight();
+        toggleFavorite(placeId);
+      }}
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={active ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'}

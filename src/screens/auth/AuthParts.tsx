@@ -25,25 +25,19 @@ export function Brand() {
       <Text className="text-[25px] font-extrabold text-[#0F2A3B]">
         Smart<Text className="text-[#0891B2]">Travel</Text>
       </Text>
-      <Text className="text-[9.5px] font-extrabold tracking-[1.6px] text-[#0E7490]">
-        VIETNAM AI TRAVEL PLANNER
-      </Text>
     </View>
   );
 }
 
 /** Khung chung của các màn đăng nhập / đăng ký: ảnh nền + thẻ trắng */
-export function AuthShell({
-  children,
-  onBack,
-}: {
-  children: ReactNode;
-  onBack?: () => void;
-}) {
+export function AuthShell({ children, onBack }: { children: ReactNode; onBack?: () => void }) {
   return (
     <Screen contentStyle={{ padding: 0, paddingBottom: 32 }}>
       <View style={{ height: 170, backgroundColor: '#DCF5F8' }}>
-        <Image source={{ uri: HERO_IMAGE }} style={{ width: '100%', height: '100%', opacity: 0.4 }} />
+        <Image
+          source={{ uri: HERO_IMAGE }}
+          style={{ width: '100%', height: '100%', opacity: 0.4 }}
+        />
         {onBack ? (
           <Pressable
             onPress={onBack}
@@ -96,7 +90,13 @@ export function StepIndicator({ steps, current }: { steps: string[]; current: nu
               {done ? (
                 <Icon name="check" size={16} color="#FFFFFF" />
               ) : (
-                <Text style={{ color: active ? '#FFFFFF' : colors.muted, fontWeight: '800', fontSize: 12 }}>
+                <Text
+                  style={{
+                    color: active ? '#FFFFFF' : colors.muted,
+                    fontWeight: '800',
+                    fontSize: 12,
+                  }}
+                >
                   {index + 1}
                 </Text>
               )}
@@ -140,7 +140,15 @@ export function PasswordChecklist({ password }: { password: string }) {
 const DIGITS = 6;
 
 /** Nhập mã 6 số: một ô ẩn nhận bàn phím, 6 ô hiển thị */
-function OtpInput({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+function OtpInput({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  disabled?: boolean;
+}) {
   const ref = useRef<ElementRef<typeof TextInput>>(null);
   return (
     <Pressable onPress={() => ref.current?.focus()} className="mb-4">
@@ -266,14 +274,23 @@ export function OtpStep({
       />
 
       <Text className="mb-4 text-center text-[12px] text-[#62737F]">
-        {expiry.left > 0 ? `Mã hết hạn sau ${formatClock(expiry.left)}` : 'Mã đã hết hạn, hãy gửi mã mới'}
+        {expiry.left > 0
+          ? `Mã hết hạn sau ${formatClock(expiry.left)}`
+          : 'Mã đã hết hạn, hãy gửi mã mới'}
       </Text>
 
-      <Button title="Xác nhận" loading={busy} disabled={code.length !== DIGITS} onPress={() => void verify()} />
+      <Button
+        title="Xác nhận"
+        loading={busy}
+        disabled={code.length !== DIGITS}
+        onPress={() => void verify()}
+      />
 
       <View className="mt-4 flex-row justify-center">
         {resend.left > 0 ? (
-          <Text className="text-[12.5px] text-[#62737F]">Gửi lại mã sau {formatClock(resend.left)}</Text>
+          <Text className="text-[12.5px] text-[#62737F]">
+            Gửi lại mã sau {formatClock(resend.left)}
+          </Text>
         ) : (
           <Pressable onPress={() => void again()} disabled={resending} hitSlop={8}>
             <Text className="text-[12.5px] font-bold text-[#0891B2]">
@@ -286,7 +303,15 @@ export function OtpStep({
   );
 }
 
-export function FooterLink({ text, link, onPress }: { text: string; link: string; onPress: () => void }) {
+export function FooterLink({
+  text,
+  link,
+  onPress,
+}: {
+  text: string;
+  link: string;
+  onPress: () => void;
+}) {
   return (
     <View className="mt-5 flex-row flex-wrap justify-center">
       <Text className="text-[13px] text-[#62737F]">{text} </Text>

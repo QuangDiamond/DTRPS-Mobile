@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
 import { Icon, type IconName } from '../ui/Icon';
 import { Text } from '../ui/Typography';
+import { hapticLight } from '../ui/haptic';
 import type { TabParamList } from './types';
 
 export const TAB_ITEMS: Record<keyof TabParamList, { icon: IconName; label: string }> = {
@@ -74,7 +75,11 @@ function TabButton({
 
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => {
+        // Rung xúc giác nhẹ khi chuyển sang tab mới
+        if (!focused) hapticLight();
+        onPress();
+      }}
       onLongPress={onLongPress}
       onPressIn={onPressIn}
       onPressOut={onPressOut}

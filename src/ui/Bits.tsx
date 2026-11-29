@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, shadow } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { ScalePressable, ShimmerBox } from './Motion';
+import { hapticLight } from './haptic';
 
 export function Card({
   children,
@@ -122,6 +123,8 @@ function StarItem({
 }) {
   const pop = useRef(new Animated.Value(1)).current;
   const trigger = () => {
+    // Rung xúc giác nhẹ đồng bộ với hiệu ứng sao nảy khi chấm điểm
+    hapticLight();
     Animated.sequence([
       Animated.timing(pop, { toValue: 1.32, duration: 100, useNativeDriver: true }),
       Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 28, bounciness: 10 }),

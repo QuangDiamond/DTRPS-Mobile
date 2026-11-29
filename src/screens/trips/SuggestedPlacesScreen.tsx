@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Image, Pressable, ScrollView, View } from 'react-native';
+import { Animated, FlatList, Image, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/Typography';
 import { errorMessage } from '../../api/http';
 import { referenceApi } from '../../api/referenceApi';
+import { useFavorites } from '../../auth/FavoritesProvider';
 import {
   toAiTripPlace,
   tripFlowApi,
@@ -20,6 +21,7 @@ import { Icon } from '../../ui/Icon';
 import { Header, Screen } from '../../ui/Screen';
 import { EmptyState, ErrorState, Notice } from '../../ui/States';
 import { PlaceCardSkeleton } from '../../ui/Motion';
+import { hapticLight } from '../../ui/haptic';
 import { countDays, formatMoney } from '../../utils/format';
 
 /** Màu huy hiệu độ phù hợp: ≥75 rất phù hợp, ≥55 phù hợp, còn lại có thể bạn thích */
@@ -37,28 +39,45 @@ function SuggestionCard({
   place,
   selected,
   busy,
+  favorite = false,
+  tone = 'teal',
   onOpen,
   onToggle,
 }: {
   place: TripPlace;
   selected: boolean;
   busy: boolean;
+  favorite?: boolean;
+  tone?: 'teal' | 'rose';
   onOpen: () => void;
   onToggle: () => void;
 }) {
   const [showWhy, setShowWhy] = useState(false);
+  const isRose = tone === 'rose';
   const hasWhy = (place.aiReasons?.length ?? 0) > 0 || (place.aiCautions?.length ?? 0) > 0;
   return (
     <View
       style={shadow.card}
-      className="overflow-hidden rounded-[20px] border border-[#E7EBEF] bg-white"
+      className={`overflow-hidden rounded-[20px] border bg-white ${
+        isRose ? 'border-[#FECDD3]' : 'border-[#E7EBEF]'
+      }`}
     >
       <Pressable onPress={onOpen}>
         {/* Bọc ảnh + badge trong khung relative riêng để badge loại hình nằm trên ảnh, không đè lên giá */}
         <View className="relative">
           <Cover uri={place.imageUrl} height={150} />
+          {/* Nhãn nhận diện địa điểm người dùng đã thả tim Yêu thích */}
+          {favorite ? (
+            <View className="absolute left-2 top-2 flex-row items-center gap-1 rounded-full bg-[#FFE4E6]/95 px-2.5 py-1">
+              <Icon name="favorite" size={13} color="#E11D48" />
+              <Text className="text-[10.5px] font-extrabold text-[#BE123C]">Yêu thích</Text>
+            </View>
+          ) : null}
           <View className="absolute bottom-2 left-2 max-w-[70%] rounded-full bg-white/95 px-2.5 py-1">
-            <Text numberOfLines={1} className="text-[10.5px] font-bold text-[#075C66]">
+            <Text
+              numberOfLines={1}
+              className={`text-[10.5px] font-bold ${isRose ? 'text-[#BE123C]' : 'text-[#075C66]'}`}
+            >
               {place.categoryName ?? 'Địa điểm du lịch'}
             </Text>
           </View>
@@ -132,16 +151,25 @@ function SuggestionCard({
         <Pressable
           onPress={onToggle}
           disabled={busy}
-          style={{ backgroundColor: selected ? '#DAF5EA' : '#075C66', opacity: busy ? 0.6 : 1 }}
+          style={{
+            backgroundColor: isRose
+              ? selected
+                ? '#FFE4E6'
+                : '#E11D48'
+              : selected
+                ? '#DAF5EA'
+                : '#0E7490',
+            opacity: busy ? 0.6 : 1,
+          }}
           className="h-10 flex-row items-center justify-center gap-1.5 rounded-xl"
         >
           <Icon
             name={selected ? 'check-circle' : 'add'}
             size={18}
-            color={selected ? '#075C66' : '#FFFFFF'}
+            color={selected ? (isRose ? '#BE123C' : '#075C66') : '#FFFFFF'}
           />
           <Text
-            style={{ color: selected ? '#075C66' : '#FFFFFF' }}
+            style={{ color: selected ? (isRose ? '#BE123C' : '#075C66') : '#FFFFFF' }}
             className="text-[12px] font-extrabold"
           >
             {selected ? 'Đã chọn · Bỏ chọn' : 'Thêm vào kế hoạch'}
@@ -152,7 +180,7 @@ function SuggestionCard({
   );
 }
 
-/** Thẻ gọn của khu "Đối tác đã xác minh" (không chấm % phù hợp) */
+/** Thẻ gọn của khu "Đối tác đã xác minh" — tông Xanh Dương nhận diện riêng */
 function PartnerCard({
   place,
   selected,
@@ -169,7 +197,7 @@ function PartnerCard({
   return (
     <View
       style={shadow.card}
-      className="w-[270px] rounded-2xl border border-[#E7EBEF] bg-white p-2.5"
+      className="w-[270px] rounded-2xl border border-[#DBEAFE] bg-white p-2.5"
     >
       <Pressable onPress={onOpen} className="flex-row gap-2.5">
         <View className="h-[72px] w-[72px] overflow-hidden rounded-xl bg-[#DCEFEB]">
@@ -209,21 +237,95 @@ function PartnerCard({
       <Pressable
         onPress={onToggle}
         disabled={busy}
-        style={{ backgroundColor: selected ? '#DAF5EA' : '#075C66', opacity: busy ? 0.6 : 1 }}
+        style={{ backgroundColor: selected ? '#DBEAFE' : '#1D4ED8', opacity: busy ? 0.6 : 1 }}
         className="mt-2 h-9 flex-row items-center justify-center gap-1.5 rounded-xl"
       >
         <Icon
           name={selected ? 'check-circle' : 'add'}
           size={17}
-          color={selected ? '#075C66' : '#FFFFFF'}
+          color={selected ? '#1E40AF' : '#FFFFFF'}
         />
         <Text
-          style={{ color: selected ? '#075C66' : '#FFFFFF' }}
+          style={{ color: selected ? '#1E40AF' : '#FFFFFF' }}
           className="text-[11.5px] font-extrabold"
         >
           {selected ? 'Đã chọn · Bỏ chọn' : 'Thêm vào kế hoạch'}
         </Text>
       </Pressable>
+    </View>
+  );
+}
+
+/** Thẻ gọn của khu "Yêu thích tại thành phố này" — tông Hồng San Hô, vẫn giữ % phù hợp AI */
+function FavoriteSuggestionCard({
+  place,
+  selected,
+  busy,
+  onOpen,
+  onToggle,
+}: {
+  place: TripPlace;
+  selected: boolean;
+  busy: boolean;
+  onOpen: () => void;
+  onToggle: () => void;
+}) {
+  return (
+    <View
+      style={shadow.card}
+      className="w-[270px] overflow-hidden rounded-2xl border border-[#FECDD3] bg-white"
+    >
+      <Pressable onPress={onOpen}>
+        <View className="relative">
+          <Cover uri={place.imageUrl} height={112} />
+          <View className="absolute left-2 top-2 flex-row items-center gap-1 rounded-full bg-[#FFE4E6]/95 px-2 py-0.5">
+            <Icon name="favorite" size={12} color="#E11D48" />
+            <Text className="text-[10px] font-extrabold text-[#BE123C]">Yêu thích</Text>
+          </View>
+          {place.aiMatchPercent !== undefined ? (
+            <View
+              style={{ backgroundColor: matchColor(place.aiMatchPercent) }}
+              className="absolute right-2 top-2 flex-row items-center gap-1 rounded-full px-2 py-0.5"
+            >
+              <Icon name="auto-awesome" size={12} color="#FFFFFF" />
+              <Text className="text-[10.5px] font-extrabold text-white">
+                {place.aiMatchPercent}% phù hợp
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View className="px-2.5 pb-1.5 pt-2">
+          <Text numberOfLines={1} className="text-[13px] font-extrabold text-[#13364A]">
+            {place.name}
+          </Text>
+          <Text numberOfLines={1} className="mt-0.5 text-[11px] text-[#72818C]">
+            {place.address || place.province || 'Chưa có địa chỉ'}
+          </Text>
+          <Text className="mt-1 text-[11.5px] font-extrabold text-[#BE123C]">
+            {priceLabel(place)}
+          </Text>
+        </View>
+      </Pressable>
+      <View className="px-2.5 pb-2.5 pt-1">
+        <Pressable
+          onPress={onToggle}
+          disabled={busy}
+          style={{ backgroundColor: selected ? '#FFE4E6' : '#E11D48', opacity: busy ? 0.6 : 1 }}
+          className="h-9 flex-row items-center justify-center gap-1.5 rounded-xl"
+        >
+          <Icon
+            name={selected ? 'check-circle' : 'add'}
+            size={17}
+            color={selected ? '#BE123C' : '#FFFFFF'}
+          />
+          <Text
+            style={{ color: selected ? '#BE123C' : '#FFFFFF' }}
+            className="text-[11.5px] font-extrabold"
+          >
+            {selected ? 'Đã chọn · Bỏ chọn' : 'Thêm vào kế hoạch'}
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -234,6 +336,7 @@ export default function SuggestedPlacesScreen({
   route,
 }: RootScreenProps<'Suggestions'>) {
   const { planId } = route.params;
+  const { isFavorite } = useFavorites();
   const mapRef = useRef<PlacesMapHandle>(null);
   const [plan, setPlan] = useState<TravelPlanResponse | null>(null);
   const [places, setPlaces] = useState<TripPlace[]>([]);
@@ -306,6 +409,12 @@ export default function SuggestedPlacesScreen({
     [navigation, planId],
   );
 
+  // Các địa điểm người dùng đã thả tim Yêu thích thuộc tỉnh đến (giữ nguyên % phù hợp AI)
+  const favoritePlaces = useMemo(
+    () => places.filter((place) => isFavorite(place.placeId)),
+    [places, isFavorite],
+  );
+
   const categories = useMemo(() => {
     const grouped = new Map<string, { label: string; count: number }>();
     for (const place of places) {
@@ -317,16 +426,21 @@ export default function SuggestedPlacesScreen({
     }
     return [
       { id: 'all', label: 'Tất cả', count: places.length },
+      ...(favoritePlaces.length > 0
+        ? [{ id: 'favorites', label: 'Yêu thích', count: favoritePlaces.length }]
+        : []),
       ...Array.from(grouped, ([id, value]) => ({ id, ...value })),
     ];
-  }, [places]);
+  }, [places, favoritePlaces.length]);
 
   const visiblePlaces = useMemo(
     () =>
       category === 'all'
         ? places
-        : places.filter((place) => (place.categoryCode ?? 'uncategorized') === category),
-    [places, category],
+        : category === 'favorites'
+          ? favoritePlaces
+          : places.filter((place) => (place.categoryCode ?? 'uncategorized') === category),
+    [places, favoritePlaces, category],
   );
 
   const mapPoints = useMemo(
@@ -365,6 +479,27 @@ export default function SuggestedPlacesScreen({
     }
   };
 
+  // Hiệu ứng giỏ địa điểm nảy bật (pop) mỗi khi người dùng chọn thêm địa điểm vào chuyến đi
+  const basketPop = useRef(new Animated.Value(1)).current;
+  const prevSelectedCountRef = useRef(selectedIds.size);
+
+  useEffect(() => {
+    if (selectedIds.size > prevSelectedCountRef.current) {
+      // Rung xúc giác nhẹ đồng bộ khi giỏ địa điểm nảy bật
+      hapticLight();
+      Animated.sequence([
+        Animated.timing(basketPop, { toValue: 1.32, duration: 110, useNativeDriver: true }),
+        Animated.spring(basketPop, {
+          toValue: 1,
+          useNativeDriver: true,
+          speed: 24,
+          bounciness: 10,
+        }),
+      ]).start();
+    }
+    prevSelectedCountRef.current = selectedIds.size;
+  }, [selectedIds.size, basketPop]);
+
   const openDetail = (placeId: number) =>
     navigation.navigate('SuggestionDetail', { planId, placeId });
 
@@ -379,13 +514,15 @@ export default function SuggestedPlacesScreen({
         }
         onBack={() => navigation.goBack()}
         right={
-          <Pressable
-            onPress={() => navigation.navigate('SelectedPlaces', { planId })}
-            className="flex-row items-center gap-1 rounded-full bg-[#ECFEFF] px-3 py-2"
-          >
-            <Icon name="shopping-basket" size={17} color={colors.primaryStrong} />
-            <Text className="text-[12px] font-bold text-[#0E7490]">({selectedIds.size})</Text>
-          </Pressable>
+          <Animated.View style={{ transform: [{ scale: basketPop }] }}>
+            <Pressable
+              onPress={() => navigation.navigate('SelectedPlaces', { planId })}
+              className="flex-row items-center gap-1 rounded-full bg-[#ECFEFF] px-3 py-2"
+            >
+              <Icon name="shopping-basket" size={17} color={colors.primaryStrong} />
+              <Text className="text-[12px] font-bold text-[#0E7490]">({selectedIds.size})</Text>
+            </Pressable>
+          </Animated.View>
         }
       />
       <FlowProgress current={3} />
@@ -460,19 +597,19 @@ export default function SuggestedPlacesScreen({
         </View>
       ) : null}
 
-      {/* Đối tác đã xác minh: luôn hiện các đối tác của tỉnh đến, không phụ thuộc % phù hợp */}
+      {/* Khu Đối tác đã xác minh (Tông Xanh Dương nhận diện riêng) */}
       {partners.length > 0 ? (
-        <View className="mb-4 rounded-[20px] border border-[#DCE7F7] bg-[#F7FAFF] p-3">
+        <View className="mb-4 rounded-[20px] border border-[#BFDBFE] bg-[#EFF6FF] p-3">
           <View className="flex-row items-center gap-1.5">
-            <Icon name="verified" size={18} color={colors.verified} />
-            <Text className="flex-1 text-[13.5px] font-extrabold text-[#13364A]">
+            <Icon name="verified" size={18} color="#1D4ED8" />
+            <Text className="flex-1 text-[13.5px] font-extrabold text-[#1E3A8A]">
               Đối tác tại {plan.destination}
             </Text>
-            <View className="rounded-full bg-white px-2 py-0.5">
-              <Text className="text-[10.5px] font-bold text-[#1F5FBF]">{partners.length}</Text>
+            <View className="rounded-full bg-[#2563EB] px-2 py-0.5">
+              <Text className="text-[10.5px] font-bold text-white">{partners.length}</Text>
             </View>
           </View>
-          <Text className="mb-3 mt-1 text-[11px] leading-4 text-[#72818C]">
+          <Text className="mb-3 mt-1 text-[11px] leading-4 text-[#3B5998]">
             Địa điểm do doanh nghiệp đã được xác minh đăng ký. Không tính vào % phù hợp.
           </Text>
           <ScrollView
@@ -488,6 +625,40 @@ export default function SuggestedPlacesScreen({
                 busy={busyPlaceId !== null}
                 onOpen={() => openDetail(partner.placeId)}
                 onToggle={() => void togglePlace(partner.placeId)}
+              />
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {/* Khu Yêu thích tại tỉnh đến (Tông Hồng San Hô nhận diện riêng, vẫn hiện % phù hợp AI) */}
+      {favoritePlaces.length > 0 ? (
+        <View className="mb-4 rounded-[20px] border border-[#FECDD3] bg-[#FFF1F2] p-3">
+          <View className="flex-row items-center gap-1.5">
+            <Icon name="favorite" size={18} color="#E11D48" />
+            <Text className="flex-1 text-[13.5px] font-extrabold text-[#881337]">
+              Yêu thích của bạn tại {plan.destination}
+            </Text>
+            <View className="rounded-full bg-[#E11D48] px-2 py-0.5">
+              <Text className="text-[10.5px] font-bold text-white">{favoritePlaces.length}</Text>
+            </View>
+          </View>
+          <Text className="mb-3 mt-1 text-[11px] leading-4 text-[#9F1239]">
+            Các địa điểm bạn đã thả tim tại {plan.destination}, kèm % phù hợp theo chuyến đi này.
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 10, paddingBottom: 2 }}
+          >
+            {favoritePlaces.map((fav) => (
+              <FavoriteSuggestionCard
+                key={`fav-${fav.placeId}`}
+                place={fav}
+                selected={selectedIds.has(fav.placeId)}
+                busy={busyPlaceId !== null}
+                onOpen={() => openDetail(fav.placeId)}
+                onToggle={() => void togglePlace(fav.placeId)}
               />
             ))}
           </ScrollView>
@@ -540,6 +711,8 @@ export default function SuggestedPlacesScreen({
         renderItem={({ item }) => (
           <SuggestionCard
             place={item}
+            favorite={isFavorite(item.placeId)}
+            tone={category === 'favorites' ? 'rose' : 'teal'}
             selected={selectedIds.has(item.placeId)}
             busy={busyPlaceId !== null}
             onOpen={() => {

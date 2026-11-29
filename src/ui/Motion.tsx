@@ -11,6 +11,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Icon } from './Icon';
+import { Text } from './Typography';
+import { hapticSuccess } from './haptic';
 
 /**
  * Khung xương lấp lánh (đồng bộ hiệu ứng `.shimmer` của Web).
@@ -454,5 +457,231 @@ export function ListCardSkeleton({ count = 3 }: { count?: number }) {
         </View>
       ))}
     </View>
+  );
+}
+
+/**
+ * Ảnh nền banner du lịch có hiệu ứng Crossfade + Ken Burns phóng chậm mượt (1.0 → 1.07).
+ */
+export function KenBurnsImage({
+  uri,
+  durationMs = 3200,
+  paused = false,
+}: {
+  uri: string;
+  durationMs?: number;
+  paused?: boolean;
+}) {
+  const opacity = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    opacity.setValue(0.25);
+    scale.setValue(1);
+    const fade = Animated.timing(opacity, {
+      toValue: 1,
+      duration: 360,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    const zoom = Animated.timing(scale, {
+      toValue: 1.07,
+      duration: durationMs,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    });
+    const anim = paused ? fade : Animated.parallel([fade, zoom]);
+    anim.start();
+    return () => anim.stop();
+  }, [uri, durationMs, paused, opacity, scale]);
+
+  return (
+    <Animated.Image
+      source={{ uri }}
+      resizeMode="cover"
+      style={[
+        StyleSheet.absoluteFillObject,
+        { width: '100%', height: '100%', opacity, transform: [{ scale }] },
+      ]}
+    />
+  );
+}
+
+const CONFETTI_SPECS = [
+  { dx: -110, dy: -165, color: '#0891B2', size: 9, rot: '-45deg' },
+  { dx: -75, dy: -200, color: '#F59E0B', size: 8, rot: '35deg' },
+  { dx: -35, dy: -180, color: '#10B981', size: 10, rot: '-20deg' },
+  { dx: 10, dy: -210, color: '#EC4899', size: 8, rot: '60deg' },
+  { dx: 52, dy: -185, color: '#3B82F6', size: 9, rot: '-55deg' },
+  { dx: 95, dy: -160, color: '#F97316', size: 10, rot: '40deg' },
+  { dx: -130, dy: -105, color: '#8B5CF6', size: 8, rot: '75deg' },
+  { dx: 125, dy: -115, color: '#14B8A6', size: 9, rot: '-70deg' },
+  { dx: -60, dy: -130, color: '#EF4444', size: 7, rot: '25deg' },
+  { dx: 65, dy: -135, color: '#EAB308', size: 8, rot: '-30deg' },
+  { dx: -15, dy: -145, color: '#06B6D4', size: 7, rot: '50deg' },
+  { dx: 30, dy: -150, color: '#22C55E', size: 8, rot: '-40deg' },
+];
+
+/**
+ * Hiệu ứng pháo giấy / lấp lánh chúc mừng nhẹ (1.35s, không chặn thao tác) khi hoàn thành ngày
+ * hoặc AI tạo xong lịch trình.
+ */
+export function CelebrationBurst({ active }: { active: boolean }) {
+  const progress = useRef(new Animated.Value(0)).current;
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    if (!active) return;
+    // Rung nhịp đôi chúc mừng đồng bộ với pháo giấy
+    hapticSuccess();
+    setVisible(true);
+    progress.setValue(0);
+    const anim = Animated.timing(progress, {
+      toValue: 1,
+      duration: 1350,
+      easing: Easing.out(Easing.cubic),
+      useNativeDriver: true,
+    });
+    anim.start(({ finished }) => {
+      if (finished) setVisible(false);
+    });
+    return () => anim.stop();
+  }, [active, progress]);
+
+  if (!visible) return null;
+
+  return (
+    <View
+      pointerEvents="none"
+      style={[
+        StyleSheet.absoluteFillObject,
+        { alignItems: 'center', justifyContent: 'center', zIndex: 999 },
+      ]}
+    >
+      {CONFETTI_SPECS.map((p, idx) => {
+        const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [0, p.dx] });
+        const translateY = progress.interpolate({
+          inputRange: [0, 0.55, 1],
+          outputRange: [40, p.dy, p.dy + 95],
+        });
+        const opacity = progress.interpolate({
+          inputRange: [0, 0.15, 0.75, 1],
+          outputRange: [0, 1, 1, 0],
+        });
+        const scale = progress.interpolate({
+          inputRange: [0, 0.25, 1],
+          outputRange: [0.3, 1.15, 0.6],
+        });
+        return (
+          <Animated.View
+            key={idx}
+            style={{
+              position: 'absolute',
+              width: p.size,
+              height: p.size * 1.4,
+              borderRadius: 3,
+              backgroundColor: p.color,
+              opacity,
+              transform: [{ translateX }, { translateY }, { scale }, { rotate: p.rot }],
+            }}
+          />
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Nút nổi "Lên đầu trang" hiện mượt khi cuộn danh sách dài (đồng bộ với Web).
+ */
+export function ScrollTopFab({ visible, onPress }: { visible: boolean; onPress: () => void }) {
+  const anim = useRef(new Animated.Value(visible ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.spring(anim, {
+      toValue: visible ? 1 : 0,
+      useNativeDriver: true,
+      speed: 24,
+      bounciness: 6,
+    }).start();
+  }, [visible, anim]);
+
+  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] });
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [18, 0] });
+
+  return (
+    <Animated.View
+      pointerEvents={visible ? 'auto' : 'none'}
+      style={{
+        position: 'absolute',
+        right: 16,
+        bottom: 20,
+        opacity: anim,
+        transform: [{ translateY }, { scale }],
+      }}
+    >
+      <ScalePressable
+        scaleTo={0.9}
+        onPress={onPress}
+        accessibilityLabel="Lên đầu trang"
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          backgroundColor: '#0E7490',
+          alignItems: 'center',
+          justifyContent: 'center',
+          elevation: 6,
+          shadowColor: '#0F2A3B',
+          shadowOpacity: 0.22,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 4 },
+        }}
+      >
+        <Icon name="keyboard-arrow-up" size={26} color="#FFFFFF" />
+      </ScalePressable>
+    </Animated.View>
+  );
+}
+
+/**
+ * Hiệu ứng đếm số tăng dần mượt (ease-out) cho chỉ số thống kê du lịch (vd. 34 tỉnh thành, 120+ điểm đến).
+ */
+export function AnimatedCounter({
+  value,
+  suffix = '',
+  duration = 750,
+  className,
+}: {
+  value: number;
+  suffix?: string;
+  duration?: number;
+  className?: string;
+}) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    if (value <= 0) {
+      setDisplay(0);
+      return;
+    }
+    const start = Date.now();
+    let frameId = 0;
+    const tick = () => {
+      const t = Math.min(1, (Date.now() - start) / duration);
+      // Công thức ease-out cubic: chạy nhanh lúc đầu và chậm dần khi chạm đích
+      const eased = 1 - Math.pow(1 - t, 3);
+      setDisplay(Math.round(value * eased));
+      if (t < 1) frameId = requestAnimationFrame(tick);
+    };
+    frameId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frameId);
+  }, [value, duration]);
+
+  return (
+    <Text className={className}>
+      {display}
+      {suffix}
+    </Text>
   );
 }

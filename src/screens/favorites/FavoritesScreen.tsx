@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Pressable, ScrollView, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { errorMessage } from '../../api/http';
@@ -108,6 +108,7 @@ export default function FavoritesScreen() {
   const [group, setGroup] = useState<GroupFilter>('all');
   const [sort, setSort] = useState<SortMode>('recent');
   const [retry, setRetry] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
 
   // Mỗi lần mở tab (hoặc đổi bộ lọc) tải lại trang đầu từ Backend
   useFocusEffect(
@@ -179,6 +180,19 @@ export default function FavoritesScreen() {
         data={loading || loadError ? [] : places}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
+        /* Hiệu ứng kéo xuống làm mới (Pull-to-Refresh) danh sách yêu thích */
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              setRetry((n) => n + 1);
+              setTimeout(() => setRefreshing(false), 600);
+            }}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         ListHeaderComponent={
           <View>
             <View className="flex-row items-baseline gap-2">

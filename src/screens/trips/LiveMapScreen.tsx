@@ -23,7 +23,12 @@ import type { RootScreenProps } from '../../navigation/types';
 import { colors, shadow } from '../../theme';
 import { Button, IconButton } from '../../ui/Button';
 import { Icon, type IconName } from '../../ui/Icon';
-import { AnimatedProgressBar, FadeInView, ListCardSkeleton } from '../../ui/Motion';
+import {
+  AnimatedProgressBar,
+  CelebrationBurst,
+  FadeInView,
+  ListCardSkeleton,
+} from '../../ui/Motion';
 import { ErrorState, Notice } from '../../ui/States';
 import { Toast, useToast } from '../../ui/Toast';
 import { formatTime } from '../../utils/format';
@@ -621,6 +626,8 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
       edges={navMode ? ['top', 'bottom'] : []}
       style={{ flex: 1, backgroundColor: navMode ? bannerBg : colors.bg }}
     >
+      {/* Hiệu ứng pháo giấy chúc mừng khi hoàn thành toàn bộ điểm trong ngày */}
+      <CelebrationBurst active={dayStatus === 'COMPLETED'} />
       {/* Banner dẫn đường tràn viền trên cùng giống PlaceDirectionsMap khi đang navMode */}
       {navMode ? (
         <View style={{ backgroundColor: bannerBg }} className="px-4 pb-3.5 pt-2">

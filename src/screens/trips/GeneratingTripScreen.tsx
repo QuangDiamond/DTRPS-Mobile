@@ -11,7 +11,7 @@ import type { RootScreenProps } from '../../navigation/types';
 import { colors } from '../../theme';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
-import { PulseRing } from '../../ui/Motion';
+import { CelebrationBurst, PulseRing } from '../../ui/Motion';
 import { Screen } from '../../ui/Screen';
 import { Notice } from '../../ui/States';
 
@@ -149,6 +149,8 @@ export default function GeneratingTripScreen({
 
   return (
     <Screen>
+      {/* Hiệu ứng pháo giấy chúc mừng khi AI tổng hợp xong gợi ý chuyến đi */}
+      <CelebrationBurst active={finished} />
       <View className="rounded-3xl bg-white px-5 pb-4 pt-6">
         <Globe finished={finished} stopped={finished || Boolean(error)} />
         <View className="mt-2 flex-row items-center gap-1 self-center rounded-full bg-[#ECFEFF] px-3 py-1">

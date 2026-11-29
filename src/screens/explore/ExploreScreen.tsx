@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Text, TextInput } from '../../ui/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { errorMessage } from '../../api/http';
@@ -13,7 +13,7 @@ import { Chip, Sheet } from '../../ui/Bits';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { EmptyState, ErrorState, Loading } from '../../ui/States';
-import { FadeInView, PlaceCardSkeleton, ScalePressable } from '../../ui/Motion';
+import { FadeInView, PlaceCardSkeleton, ScalePressable, ScrollTopFab } from '../../ui/Motion';
 import { fold } from '../../utils/format';
 
 type SortMode = 'default' | 'rating' | 'popular';
@@ -50,6 +50,9 @@ export default function ExploreScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const listRef = useRef<FlatList<PlaceSummary>>(null);
   const requestVersion = useRef(0);
 
   useEffect(() => {
@@ -309,10 +312,26 @@ export default function ExploreScreen() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <FlatList
+        ref={listRef}
         data={loading || loadError ? [] : visiblePlaces}
         keyExtractor={(item) => String(item.id)}
         contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
         keyboardShouldPersistTaps="handled"
+        onScroll={(e) => setShowScrollTop(e.nativeEvent.contentOffset.y > 420)}
+        scrollEventThrottle={100}
+        /* Hiệu ứng kéo xuống làm mới (Pull-to-Refresh) danh sách địa điểm */
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              setRetry((n) => n + 1);
+              setTimeout(() => setRefreshing(false), 600);
+            }}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
         ListHeaderComponent={header}
         renderItem={({ item, index }) => (
           <FadeInView delay={Math.min(index, 5) * 45} offset={10} duration={240}>
@@ -353,6 +372,12 @@ export default function ExploreScreen() {
           )
         }
         ListFooterComponent={loadingMore ? <Loading label="Đang tải thêm…" /> : null}
+      />
+
+      {/* Nút nổi "Lên đầu trang" bật mượt khi cuộn quá 420px */}
+      <ScrollTopFab
+        visible={showScrollTop}
+        onPress={() => listRef.current?.scrollToOffset({ offset: 0, animated: true })}
       />
 
       <Sheet

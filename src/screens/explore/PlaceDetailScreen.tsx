@@ -1,5 +1,16 @@
-import { useEffect, useState } from 'react';
-import { Dimensions, Image, Linking, Pressable, ScrollView, Share, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Animated,
+  Dimensions,
+  Image,
+  Linking,
+  Pressable,
+  ScrollView,
+  Share,
+  StyleSheet,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '../../ui/Typography';
 import { ClientApiError, errorMessage } from '../../api/http';
 import { placeReviewApi, type PlaceReview } from '../../api/placeReviewApi';
@@ -24,6 +35,7 @@ import { EmptyState, ErrorState, Loading } from '../../ui/States';
 import { formatDate } from '../../utils/format';
 
 const REVIEWS_PAGE_SIZE = 5;
+const HERO_HEIGHT = 285;
 const DAY_LABELS = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'];
 const PRICE_LABELS: Record<string, string> = {
   TICKET: 'Vé vào cổng',
@@ -164,7 +176,10 @@ export default function PlaceDetailScreen({ navigation, route }: RootScreenProps
   const { placeId } = route.params;
   const { user } = useAuth();
   const { version: liveVersion, lastEventType } = useNotifications();
+  const insets = useSafeAreaInsets();
   const width = Dimensions.get('window').width;
+  // Giá trị cuộn dọc phục vụ hiệu ứng Parallax ảnh bìa và header trong suốt chuyển nền trắng
+  const scrollY = useRef(new Animated.Value(0)).current;
   const [detail, setDetail] = useState<PlaceDetail | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -300,40 +315,162 @@ export default function PlaceDetailScreen({ navigation, route }: RootScreenProps
         ? [place.coverUrl]
         : [];
   const openNow = isOpenNow(detail);
-  const imageWidth = width - 32;
+
+  // Hiệu ứng Parallax: ảnh bìa trượt chậm khi cuộn lên và phóng nhẹ khi kéo xuống
+  const heroTranslateY = scrollY.interpolate({
+    inputRange: [-HERO_HEIGHT, 0, HERO_HEIGHT],
+    outputRange: [-HERO_HEIGHT * 0.4, 0, HERO_HEIGHT * 0.45],
+    extrapolate: 'clamp',
+  });
+  const heroScale = scrollY.interpolate({
+    inputRange: [-HERO_HEIGHT, 0],
+    outputRange: [1.3, 1],
+    extrapolate: 'clamp',
+  });
+  // Thanh tiêu đề nổi chuyển mượt từ trong suốt sang nền trắng + hiện tên địa điểm khi cuộn qua ảnh
+  const headerSolidOpacity = scrollY.interpolate({
+    inputRange: [HERO_HEIGHT - 130, HERO_HEIGHT - 60],
+    outputRange: [0, 1],
+    extrapolate: 'clamp',
+  });
+  const headerTitleTranslateY = scrollY.interpolate({
+    inputRange: [HERO_HEIGHT - 130, HERO_HEIGHT - 60],
+    outputRange: [8, 0],
+    extrapolate: 'clamp',
+  });
+
+  const sharePlace = () =>
+    void Share.share({
+      message: `${detail.summary.name} - ${detail.summary.address ?? ''}\nKhám phá cùng SmartTravel Vietnam AI ✨`,
+    });
 
   return (
-    <Screen header={header}>
-      <FadeInView offset={10} duration={260}>
-        {/* Ảnh địa điểm, vuốt ngang để chuyển ảnh, bấm để phóng to */}
-        <View
-          style={{ height: 250, borderRadius: 24, overflow: 'hidden', backgroundColor: '#CEE7EA' }}
-        >
-          {images.length > 0 ? (
-            <ScrollView
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onMomentumScrollEnd={(event) =>
-                setActiveImage(Math.round(event.nativeEvent.contentOffset.x / imageWidth))
-              }
-            >
-              {images.map((url, idx) => (
-                <Pressable key={url} onPress={() => setViewer({ images, index: idx })}>
-                  <Image
-                    source={remoteImageSource(url)}
-                    style={{ width: imageWidth, height: 250 }}
-                  />
-                </Pressable>
-              ))}
-            </ScrollView>
-          ) : (
-            <View className="flex-1 items-center justify-center">
-              <Icon name="image" size={48} color="#FFFFFF" />
-            </View>
-          )}
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      {/* Thanh tiêu đề nổi cố định: trong suốt trên ảnh bìa, chuyển nền trắng khi cuộn xuống */}
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 20,
+          paddingTop: insets.top + 8,
+          paddingBottom: 10,
+          paddingHorizontal: 14,
+        }}
+      >
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFillObject,
+            {
+              backgroundColor: '#FFFFFF',
+              borderBottomWidth: 1,
+              borderBottomColor: colors.line,
+              opacity: headerSolidOpacity,
+            },
+          ]}
+        />
+        <View className="flex-row items-center gap-2.5">
+          <Pressable
+            onPress={() => navigation.goBack()}
+            accessibilityLabel="Quay lại"
+            hitSlop={6}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: 'rgba(255,255,255,0.92)',
+              alignItems: 'center',
+              justifyContent: 'center',
+              elevation: 3,
+              shadowColor: '#0F2A3B',
+              shadowOpacity: 0.14,
+              shadowRadius: 6,
+              shadowOffset: { width: 0, height: 2 },
+            }}
+          >
+            <Icon name="arrow-back" size={21} color="#0F2A3B" />
+          </Pressable>
+          <Animated.View
+            style={{
+              flex: 1,
+              opacity: headerSolidOpacity,
+              transform: [{ translateY: headerTitleTranslateY }],
+            }}
+          >
+            <Text numberOfLines={1} className="text-[15.5px] font-extrabold text-[#13364A]">
+              {place.name}
+            </Text>
+          </Animated.View>
+          <FavoriteButton placeId={place.id} size={38} />
+          <Pressable
+            onPress={sharePlace}
+            accessibilityLabel="Chia sẻ"
+            hitSlop={6}
+            style={{
+              width: 38,
+              height: 38,
+              borderRadius: 19,
+              backgroundColor: 'rgba(255,255,255,0.92)',
+              alignItems: 'center',
+              justifyContent: 'center',
+              elevation: 3,
+              shadowColor: '#0F2A3B',
+              shadowOpacity: 0.14,
+              shadowRadius: 6,
+              shadowOffset: { width: 0, height: 2 },
+            }}
+          >
+            <Icon name="share" size={19} color="#0F2A3B" />
+          </Pressable>
+        </View>
+      </View>
+
+      <Animated.ScrollView
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: true,
+        })}
+        scrollEventThrottle={16}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 24 }}
+      >
+        {/* Ảnh bìa tràn viền có hiệu ứng Parallax khi cuộn, vuốt ngang để xem nhiều ảnh */}
+        <View style={{ height: HERO_HEIGHT, overflow: 'hidden', backgroundColor: '#CEE7EA' }}>
+          <Animated.View
+            style={{
+              width,
+              height: HERO_HEIGHT,
+              transform: [{ translateY: heroTranslateY }, { scale: heroScale }],
+            }}
+          >
+            {images.length > 0 ? (
+              <ScrollView
+                horizontal
+                pagingEnabled
+                showsHorizontalScrollIndicator={false}
+                onMomentumScrollEnd={(event) =>
+                  setActiveImage(Math.round(event.nativeEvent.contentOffset.x / width))
+                }
+              >
+                {images.map((url, idx) => (
+                  <Pressable key={url} onPress={() => setViewer({ images, index: idx })}>
+                    <Image
+                      source={remoteImageSource(url)}
+                      style={{ width, height: HERO_HEIGHT }}
+                      resizeMode="cover"
+                    />
+                  </Pressable>
+                ))}
+              </ScrollView>
+            ) : (
+              <View className="flex-1 items-center justify-center">
+                <Icon name="image" size={48} color="#FFFFFF" />
+              </View>
+            )}
+          </Animated.View>
           <View
-            className="absolute left-3 top-3 flex-row items-center gap-1.5 rounded-full px-3 py-1"
+            className="absolute bottom-8 left-4 flex-row items-center gap-1.5 rounded-full px-3 py-1"
             style={{ backgroundColor: openNow ? '#ECFDF5' : '#FEF2F2' }}
           >
             <View
@@ -351,11 +488,8 @@ export default function PlaceDetailScreen({ navigation, route }: RootScreenProps
               {openNow ? 'Đang mở' : 'Đóng cửa'}
             </Text>
           </View>
-          <View className="absolute right-3 top-3">
-            <FavoriteButton placeId={place.id} size={40} />
-          </View>
           {images.length > 1 ? (
-            <View className="absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1">
+            <View className="absolute bottom-8 right-4 rounded-full bg-black/55 px-3 py-1">
               <Text className="text-[11.5px] font-bold text-white">
                 {activeImage + 1} / {images.length}
               </Text>
@@ -363,222 +497,242 @@ export default function PlaceDetailScreen({ navigation, route }: RootScreenProps
           ) : null}
         </View>
 
-        <Text className="mt-4 text-[24px] font-extrabold leading-[30px] text-[#13364A]">
-          {place.name}
-        </Text>
-        <View className="mt-2 flex-row flex-wrap items-center gap-2">
-          <View className="flex-row items-center gap-1">
-            <Icon name="star" size={17} color="#E0A100" />
-            <Text className="text-[13.5px] font-bold text-[#13364A]">{place.rating ?? 'Mới'}</Text>
-            {place.rating !== null ? (
-              <Text className="text-[12px] text-[#72818C]">({place.reviewCount} đánh giá)</Text>
-            ) : null}
-          </View>
-          {place.province ? <Badge label={place.province.name} icon="location-city" /> : null}
-        </View>
-        <View className="mt-2 flex-row flex-wrap gap-1.5">
-          {(place.categories && place.categories.length > 0
-            ? place.categories
-            : place.category
-              ? [place.category]
-              : []
-          ).map((type) => (
-            <Badge key={type.code} label={type.name} bg="#F1F5F9" fg="#405A6E" />
-          ))}
-        </View>
-        <Pressable
-          onPress={() => setOpenMapSignal((count) => count + 1)}
-          className="mt-3 flex-row items-start gap-1.5"
-        >
-          <Icon name="location-on" size={17} color={colors.primary} style={{ marginTop: 1 }} />
-          <Text className="flex-1 text-[13px] leading-5 text-[#405A6E]">
-            {place.address ?? 'Chưa cập nhật địa chỉ'}
-          </Text>
-        </Pressable>
-
-        {/* Giới thiệu */}
-        <View className="mt-4 rounded-2xl bg-white p-4">
-          <Text className="mb-1.5 text-[15px] font-extrabold text-[#13364A]">Giới thiệu</Text>
-          <Text
-            numberOfLines={introExpanded ? undefined : 4}
-            className="text-[13.5px] leading-[22px] text-[#3B4B57]"
-          >
-            {detail.description ?? 'Chưa có mô tả cho địa điểm này.'}
-          </Text>
-          {detail.description && detail.description.length > 180 ? (
-            <Pressable
-              onPress={() => setIntroExpanded((v) => !v)}
-              className="mt-1 flex-row items-center"
-            >
-              <Text className="text-[12.5px] font-bold text-[#0891B2]">
-                {introExpanded ? 'Thu gọn' : 'Xem thêm'}
-              </Text>
-              <Icon
-                name={introExpanded ? 'expand-less' : 'expand-more'}
-                size={18}
-                color={colors.primary}
-              />
-            </Pressable>
-          ) : null}
-        </View>
-
-        {/* Thông tin nhanh */}
-        <View className="mt-4 flex-row flex-wrap justify-between gap-y-3">
-          <InfoTile icon="schedule" label="Giờ mở cửa hôm nay" value={todayHoursLabel(detail)} />
-          <InfoTile icon="sell" label="Giá tham khảo" value={cheapestPriceLabel(detail)} />
-          <InfoTile
-            icon="call"
-            label="Điện thoại"
-            value={detail.phone ?? 'Chưa cập nhật'}
-            onPress={
-              detail.phone
-                ? () => void Linking.openURL(`tel:${detail.phone?.replace(/\s+/g, '')}`)
-                : undefined
-            }
-          />
-          <InfoTile
-            icon="language"
-            label="Website"
-            value={websiteLabel(detail.website)}
-            onPress={detail.website ? () => void Linking.openURL(detail.website ?? '') : undefined}
-          />
-        </View>
-
-        <Text className="mb-2.5 mt-6 text-[16px] font-extrabold text-[#13364A]">
-          Thời tiết hôm nay
-        </Text>
-        <TodayWeatherCard placeId={place.id} />
-
-        <Text className="mb-2.5 mt-6 text-[16px] font-extrabold text-[#13364A]">
-          Bảng giá tham khảo
-        </Text>
-        <View className="rounded-2xl bg-white p-4">
-          {detail.prices.length === 0 ? (
-            <Text className="text-[12.5px] text-[#72818C]">Chưa có thông tin giá.</Text>
-          ) : (
-            detail.prices.map((price, idx) => (
-              <View
-                key={`${price.priceType}-${idx}`}
-                className={`flex-row items-center justify-between py-2.5 ${idx > 0 ? 'border-t border-[#EEF1F4]' : ''}`}
-              >
-                <Text className="flex-1 text-[13px] text-[#3B4B57]">
-                  {price.description ?? PRICE_LABELS[price.priceType] ?? 'Giá'}
+        {/* Thân nội dung bo góc đè nhẹ lên chân ảnh bìa */}
+        <View className="-mt-5 rounded-t-[26px] px-4 pt-5" style={{ backgroundColor: colors.bg }}>
+          <FadeInView offset={10} duration={260}>
+            <Text className="text-[24px] font-extrabold leading-[30px] text-[#13364A]">
+              {place.name}
+            </Text>
+            <View className="mt-2 flex-row flex-wrap items-center gap-2">
+              <View className="flex-row items-center gap-1">
+                <Icon name="star" size={17} color="#E0A100" />
+                <Text className="text-[13.5px] font-bold text-[#13364A]">
+                  {place.rating ?? 'Mới'}
                 </Text>
-                <Text className="text-[13.5px] font-extrabold text-[#0E7490]">
-                  {formatVnd(price.amount)}
-                </Text>
+                {place.rating !== null ? (
+                  <Text className="text-[12px] text-[#72818C]">({place.reviewCount} đánh giá)</Text>
+                ) : null}
               </View>
-            ))
-          )}
-        </View>
+              {place.province ? <Badge label={place.province.name} icon="location-city" /> : null}
+            </View>
+            <View className="mt-2 flex-row flex-wrap gap-1.5">
+              {(place.categories && place.categories.length > 0
+                ? place.categories
+                : place.category
+                  ? [place.category]
+                  : []
+              ).map((type) => (
+                <Badge key={type.code} label={type.name} bg="#F1F5F9" fg="#405A6E" />
+              ))}
+            </View>
+            <Pressable
+              onPress={() => setOpenMapSignal((count) => count + 1)}
+              className="mt-3 flex-row items-start gap-1.5"
+            >
+              <Icon name="location-on" size={17} color={colors.primary} style={{ marginTop: 1 }} />
+              <Text className="flex-1 text-[13px] leading-5 text-[#405A6E]">
+                {place.address ?? 'Chưa cập nhật địa chỉ'}
+              </Text>
+            </Pressable>
 
-        <Text className="mb-2.5 mt-6 text-[16px] font-extrabold text-[#13364A]">Giờ mở cửa</Text>
-        <View className="rounded-2xl bg-white p-4">
-          {detail.openingHours.length === 0 ? (
-            <Text className="text-[12.5px] text-[#72818C]">Chưa cập nhật giờ mở cửa.</Text>
-          ) : (
-            detail.openingHours.map((hour) => {
-              const today = hour.dayOfWeek === todayOfWeek();
-              return (
-                <View key={hour.dayOfWeek} className="flex-row justify-between py-1.5">
-                  <Text
-                    className={`text-[13px] ${today ? 'font-extrabold text-[#0E7490]' : 'text-[#3B4B57]'}`}
-                  >
-                    {DAY_LABELS[hour.dayOfWeek - 1]}
-                    {today ? ' (hôm nay)' : ''}
+            {/* Giới thiệu */}
+            <View className="mt-4 rounded-2xl bg-white p-4">
+              <Text className="mb-1.5 text-[15px] font-extrabold text-[#13364A]">Giới thiệu</Text>
+              <Text
+                numberOfLines={introExpanded ? undefined : 4}
+                className="text-[13.5px] leading-[22px] text-[#3B4B57]"
+              >
+                {detail.description ?? 'Chưa có mô tả cho địa điểm này.'}
+              </Text>
+              {detail.description && detail.description.length > 180 ? (
+                <Pressable
+                  onPress={() => setIntroExpanded((v) => !v)}
+                  className="mt-1 flex-row items-center"
+                >
+                  <Text className="text-[12.5px] font-bold text-[#0891B2]">
+                    {introExpanded ? 'Thu gọn' : 'Xem thêm'}
                   </Text>
-                  <Text
-                    className={`text-[13px] font-semibold ${hour.closed ? 'text-[#C2412D]' : 'text-[#13364A]'}`}
+                  <Icon
+                    name={introExpanded ? 'expand-less' : 'expand-more'}
+                    size={18}
+                    color={colors.primary}
+                  />
+                </Pressable>
+              ) : null}
+            </View>
+
+            {/* Thông tin nhanh */}
+            <View className="mt-4 flex-row flex-wrap justify-between gap-y-3">
+              <InfoTile
+                icon="schedule"
+                label="Giờ mở cửa hôm nay"
+                value={todayHoursLabel(detail)}
+              />
+              <InfoTile icon="sell" label="Giá tham khảo" value={cheapestPriceLabel(detail)} />
+              <InfoTile
+                icon="call"
+                label="Điện thoại"
+                value={detail.phone ?? 'Chưa cập nhật'}
+                onPress={
+                  detail.phone
+                    ? () => void Linking.openURL(`tel:${detail.phone?.replace(/\s+/g, '')}`)
+                    : undefined
+                }
+              />
+              <InfoTile
+                icon="language"
+                label="Website"
+                value={websiteLabel(detail.website)}
+                onPress={
+                  detail.website ? () => void Linking.openURL(detail.website ?? '') : undefined
+                }
+              />
+            </View>
+
+            <Text className="mb-2.5 mt-6 text-[16px] font-extrabold text-[#13364A]">
+              Thời tiết hôm nay
+            </Text>
+            <TodayWeatherCard placeId={place.id} />
+
+            <Text className="mb-2.5 mt-6 text-[16px] font-extrabold text-[#13364A]">
+              Bảng giá tham khảo
+            </Text>
+            <View className="rounded-2xl bg-white p-4">
+              {detail.prices.length === 0 ? (
+                <Text className="text-[12.5px] text-[#72818C]">Chưa có thông tin giá.</Text>
+              ) : (
+                detail.prices.map((price, idx) => (
+                  <View
+                    key={`${price.priceType}-${idx}`}
+                    className={`flex-row items-center justify-between py-2.5 ${idx > 0 ? 'border-t border-[#EEF1F4]' : ''}`}
                   >
-                    {hour.closed
-                      ? 'Đóng cửa'
-                      : `${hour.openTime ?? '--'} - ${hour.closeTime ?? '--'}`}
-                  </Text>
-                </View>
-              );
-            })
-          )}
-        </View>
+                    <Text className="flex-1 text-[13px] text-[#3B4B57]">
+                      {price.description ?? PRICE_LABELS[price.priceType] ?? 'Giá'}
+                    </Text>
+                    <Text className="text-[13.5px] font-extrabold text-[#0E7490]">
+                      {formatVnd(price.amount)}
+                    </Text>
+                  </View>
+                ))
+              )}
+            </View>
 
-        <PlaceDirectionsMap
-          placeId={place.id}
-          placeName={place.name}
-          address={place.address}
-          latitude={detail.latitude}
-          longitude={detail.longitude}
-          isAuthenticated={Boolean(user)}
-          onRequireLogin={() => navigation.navigate('Login')}
-          openMapSignal={openMapSignal}
-        />
-
-        {/* Đánh giá */}
-        <View className="mb-3 mt-7 flex-row items-center justify-between">
-          <Text className="text-[17px] font-extrabold text-[#13364A]">Đánh giá địa điểm</Text>
-          <View className="flex-row items-center gap-1">
-            <Icon name="star" size={17} color="#E0A100" />
-            <Text className="text-[14px] font-bold text-[#13364A]">{place.rating ?? 'Mới'}</Text>
-            {place.rating !== null ? (
-              <Text className="text-[12px] text-[#72818C]">({place.reviewCount})</Text>
-            ) : null}
-          </View>
-        </View>
-
-        {user ? (
-          <ReviewForm
-            placeId={place.id}
-            stopTitle={place.name}
-            onSubmitted={() => {
-              setReviewsPage(0);
-              setReviewsVersion((v) => v + 1);
-              placesApi
-                .get(placeId)
-                .then(setDetail)
-                .catch(() => undefined);
-            }}
-          />
-        ) : (
-          <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-white p-4">
-            <Text className="flex-1 text-[13px] text-[#72818C]">
-              Đăng nhập để viết đánh giá cho địa điểm này.
+            <Text className="mb-2.5 mt-6 text-[16px] font-extrabold text-[#13364A]">
+              Giờ mở cửa
             </Text>
-            <Button
-              title="Đăng nhập"
-              size="sm"
-              full={false}
-              onPress={() => navigation.navigate('Login')}
-            />
-          </View>
-        )}
+            <View className="rounded-2xl bg-white p-4">
+              {detail.openingHours.length === 0 ? (
+                <Text className="text-[12.5px] text-[#72818C]">Chưa cập nhật giờ mở cửa.</Text>
+              ) : (
+                detail.openingHours.map((hour) => {
+                  const today = hour.dayOfWeek === todayOfWeek();
+                  return (
+                    <View key={hour.dayOfWeek} className="flex-row justify-between py-1.5">
+                      <Text
+                        className={`text-[13px] ${today ? 'font-extrabold text-[#0E7490]' : 'text-[#3B4B57]'}`}
+                      >
+                        {DAY_LABELS[hour.dayOfWeek - 1]}
+                        {today ? ' (hôm nay)' : ''}
+                      </Text>
+                      <Text
+                        className={`text-[13px] font-semibold ${hour.closed ? 'text-[#C2412D]' : 'text-[#13364A]'}`}
+                      >
+                        {hour.closed
+                          ? 'Đóng cửa'
+                          : `${hour.openTime ?? '--'} - ${hour.closeTime ?? '--'}`}
+                      </Text>
+                    </View>
+                  );
+                })
+              )}
+            </View>
 
-        <View className="mt-3 gap-3">
-          {reviewsError ? (
-            <ErrorState message={reviewsError} onRetry={() => setReviewsVersion((v) => v + 1)} />
-          ) : null}
-          {!reviewsLoading && !reviewsError && reviews.length === 0 ? (
-            <Text className="py-4 text-center text-[13px] text-[#72818C]">
-              Chưa có đánh giá nào. Hãy là người đầu tiên!
-            </Text>
-          ) : null}
-          {reviews.map((review) => (
-            <ReviewCard
-              key={review.reviewId}
-              review={review}
-              own={user?.id === review.userId}
-              reported={reportedIds.has(review.reviewId)}
-              onReport={() => (user ? setReporting(review) : navigation.navigate('Login'))}
-              onOpenImage={(urls, index) => setViewer({ images: urls, index })}
+            <PlaceDirectionsMap
+              placeId={place.id}
+              placeName={place.name}
+              address={place.address}
+              latitude={detail.latitude}
+              longitude={detail.longitude}
+              isAuthenticated={Boolean(user)}
+              onRequireLogin={() => navigation.navigate('Login')}
+              openMapSignal={openMapSignal}
             />
-          ))}
-          {reviewsLoading ? <Loading label="Đang tải đánh giá…" /> : null}
-          {!reviewsLoading && reviews.length < reviewsTotal ? (
-            <Button
-              title={`Xem thêm đánh giá (${reviewsTotal - reviews.length})`}
-              variant="secondary"
-              onPress={() => setReviewsPage((p) => p + 1)}
-            />
-          ) : null}
+
+            {/* Đánh giá */}
+            <View className="mb-3 mt-7 flex-row items-center justify-between">
+              <Text className="text-[17px] font-extrabold text-[#13364A]">Đánh giá địa điểm</Text>
+              <View className="flex-row items-center gap-1">
+                <Icon name="star" size={17} color="#E0A100" />
+                <Text className="text-[14px] font-bold text-[#13364A]">
+                  {place.rating ?? 'Mới'}
+                </Text>
+                {place.rating !== null ? (
+                  <Text className="text-[12px] text-[#72818C]">({place.reviewCount})</Text>
+                ) : null}
+              </View>
+            </View>
+
+            {user ? (
+              <ReviewForm
+                placeId={place.id}
+                stopTitle={place.name}
+                onSubmitted={() => {
+                  setReviewsPage(0);
+                  setReviewsVersion((v) => v + 1);
+                  placesApi
+                    .get(placeId)
+                    .then(setDetail)
+                    .catch(() => undefined);
+                }}
+              />
+            ) : (
+              <View className="flex-row items-center justify-between gap-3 rounded-2xl bg-white p-4">
+                <Text className="flex-1 text-[13px] text-[#72818C]">
+                  Đăng nhập để viết đánh giá cho địa điểm này.
+                </Text>
+                <Button
+                  title="Đăng nhập"
+                  size="sm"
+                  full={false}
+                  onPress={() => navigation.navigate('Login')}
+                />
+              </View>
+            )}
+
+            <View className="mt-3 gap-3">
+              {reviewsError ? (
+                <ErrorState
+                  message={reviewsError}
+                  onRetry={() => setReviewsVersion((v) => v + 1)}
+                />
+              ) : null}
+              {!reviewsLoading && !reviewsError && reviews.length === 0 ? (
+                <Text className="py-4 text-center text-[13px] text-[#72818C]">
+                  Chưa có đánh giá nào. Hãy là người đầu tiên!
+                </Text>
+              ) : null}
+              {reviews.map((review) => (
+                <ReviewCard
+                  key={review.reviewId}
+                  review={review}
+                  own={user?.id === review.userId}
+                  reported={reportedIds.has(review.reviewId)}
+                  onReport={() => (user ? setReporting(review) : navigation.navigate('Login'))}
+                  onOpenImage={(urls, index) => setViewer({ images: urls, index })}
+                />
+              ))}
+              {reviewsLoading ? <Loading label="Đang tải đánh giá…" /> : null}
+              {!reviewsLoading && reviews.length < reviewsTotal ? (
+                <Button
+                  title={`Xem thêm đánh giá (${reviewsTotal - reviews.length})`}
+                  variant="secondary"
+                  onPress={() => setReviewsPage((p) => p + 1)}
+                />
+              ) : null}
+            </View>
+          </FadeInView>
         </View>
-      </FadeInView>
+      </Animated.ScrollView>
 
       <ImageViewer
         images={viewer?.images ?? []}
@@ -592,6 +746,6 @@ export default function PlaceDetailScreen({ navigation, route }: RootScreenProps
         onClose={() => setReporting(null)}
         onReported={(id) => setReportedIds((current) => new Set(current).add(id))}
       />
-    </Screen>
+    </View>
   );
 }

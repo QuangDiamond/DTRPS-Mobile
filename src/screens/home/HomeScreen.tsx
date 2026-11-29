@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../ui/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { adApi, type FeaturedPlace } from '../../api/adApi';
@@ -19,7 +19,9 @@ import { colors, shadow } from '../../theme';
 import { Cover } from '../../ui/Bits';
 import { Icon, type IconName } from '../../ui/Icon';
 import {
+  AnimatedCounter,
   FadeInView,
+  KenBurnsImage,
   ScalePressable,
   ShimmerBox,
   ShineSweep,
@@ -90,11 +92,9 @@ function FeaturedHero({ places }: { places: FeaturedPlace[] }) {
         shadow.raised,
       ]}
     >
+      {/* Hiệu ứng Crossfade + Ken Burns phóng chậm ảnh nền banner đối tác */}
       {current.coverUrl ? (
-        <Image
-          source={{ uri: current.coverUrl }}
-          style={{ position: 'absolute', width: '100%', height: '100%' }}
-        />
+        <KenBurnsImage uri={current.coverUrl} durationMs={ROTATE_MS} paused={stopped} />
       ) : null}
       <View style={[StyleSheet.absoluteFillObject, { backgroundColor: 'rgba(3,22,30,0.45)' }]} />
 
@@ -342,6 +342,8 @@ export default function HomeScreen() {
   const [featured, setFeatured] = useState<FeaturedPlace[]>([]);
   const [recent, setRecent] = useState<PlaceSummary[]>([]);
   const [loadingRecent, setLoadingRecent] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const [placeTotal, setPlaceTotal] = useState<number | null>(null);
   const [provinceCount, setProvinceCount] = useState<number | null>(null);
   const bellShake = useRef(new Animated.Value(0)).current;
@@ -425,23 +427,45 @@ export default function HomeScreen() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadKey]);
 
-  const stats = [
-    placeTotal !== null
-      ? { icon: 'place' as IconName, value: `${placeTotal}+`, label: 'địa điểm' }
-      : null,
-    provinceCount !== null
-      ? { icon: 'map' as IconName, value: String(provinceCount), label: 'tỉnh thành' }
-      : null,
+  const onRefresh = () => {
+    setRefreshing(true);
+    setReloadKey((k) => k + 1);
+    setTimeout(() => setRefreshing(false), 600);
+  };
+
+  type HeroStat = {
+    icon: IconName;
+    label: string;
+    value?: string;
+    count?: number;
+    suffix?: string;
+  };
+  const stats: HeroStat[] = [
+    ...(placeTotal !== null
+      ? [{ icon: 'place' as IconName, count: placeTotal, suffix: '+', label: 'địa điểm' }]
+      : []),
+    ...(provinceCount !== null
+      ? [{ icon: 'map' as IconName, count: provinceCount, suffix: '', label: 'tỉnh thành' }]
+      : []),
     { icon: 'auto-awesome' as IconName, value: 'AI', label: 'gợi ý' },
-  ].filter((item): item is { icon: IconName; value: string; label: string } => item !== null);
+  ];
 
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
         keyboardShouldPersistTaps="handled"
+        /* Hiệu ứng kéo xuống làm mới (Pull-to-Refresh) trang chủ */
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={colors.primary}
+            colors={[colors.primary]}
+          />
+        }
       >
         <SiteAnnouncementBanner />
 
@@ -555,7 +579,7 @@ export default function HomeScreen() {
             >
               <ShineSweep />
               <Icon name="auto-awesome" size={17} color={colors.primaryStrong} />
-              <Text className="text-[13px] font-extrabold text-[#0E7490]">Lập kế hoạch với AI</Text>
+              <Text className="text-[13px] font-extrabold text-[#0E7490]">Lập kế hoạch</Text>
             </ScalePressable>
             <ScalePressable
               scaleTo={0.95}
@@ -566,11 +590,20 @@ export default function HomeScreen() {
               <Icon name="arrow-forward" size={17} color="#FFFFFF" />
             </ScalePressable>
           </View>
+          {/* Chỉ số tổng quan có hiệu ứng đếm số tăng dần mượt (AnimatedCounter) */}
           <View className="mt-5 flex-row flex-wrap gap-x-5 gap-y-2">
             {stats.map((stat) => (
               <View key={stat.label} className="flex-row items-center gap-1.5">
                 <Icon name={stat.icon} size={18} color="#97EBF4" />
-                <Text className="text-[17px] font-extrabold text-white">{stat.value}</Text>
+                {stat.count !== undefined ? (
+                  <AnimatedCounter
+                    value={stat.count}
+                    suffix={stat.suffix}
+                    className="text-[17px] font-extrabold text-white"
+                  />
+                ) : (
+                  <Text className="text-[17px] font-extrabold text-white">{stat.value}</Text>
+                )}
                 <Text className="text-[11.5px] text-white/80">{stat.label}</Text>
               </View>
             ))}
