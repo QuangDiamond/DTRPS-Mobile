@@ -194,17 +194,19 @@ function TripCard({
               </Text>
             </ScalePressable>
           </View>
-          {/* Chỉ hiện nút giỏ & thêm địa điểm khi kế hoạch còn quyền sửa (DRAFT hoặc PLANNED) */}
+          {/* Chỉ hiện nút thêm địa điểm khi kế hoạch còn quyền sửa (DRAFT/PLANNED); ẩn nút Giỏ ở DRAFT để không trùng với "Tiếp tục lập kế hoạch" */}
           {editable ? (
             <>
-              <ScalePressable
-                scaleTo={0.9}
-                onPress={onSelected}
-                accessibilityLabel={`Địa điểm đã chọn của ${plan.title}`}
-                className="h-11 w-11 items-center justify-center rounded-full bg-[#ECFEFF]"
-              >
-                <Icon name="shopping-basket" size={20} color={colors.primaryStrong} />
-              </ScalePressable>
+              {plan.status !== 'DRAFT' ? (
+                <ScalePressable
+                  scaleTo={0.9}
+                  onPress={onSelected}
+                  accessibilityLabel={`Địa điểm đã chọn của ${plan.title}`}
+                  className="h-11 w-11 items-center justify-center rounded-full bg-[#ECFEFF]"
+                >
+                  <Icon name="shopping-basket" size={20} color={colors.primaryStrong} />
+                </ScalePressable>
+              ) : null}
               <ScalePressable
                 scaleTo={0.9}
                 onPress={onSuggestions}

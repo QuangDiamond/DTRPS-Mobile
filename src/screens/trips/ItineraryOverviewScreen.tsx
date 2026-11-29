@@ -12,6 +12,7 @@ import {
   type TripFeedbackResponse,
 } from '../../api/tripFlowApi';
 import { useAuth } from '../../auth/AuthProvider';
+import AddActivitySheet from '../../components/AddActivitySheet';
 import EditActivitySheet, { type EditMode } from '../../components/EditActivitySheet';
 import TripFeedbackSheet from '../../components/TripFeedbackSheet';
 import WeatherForecastStrip from '../../components/WeatherForecastStrip';
@@ -22,7 +23,7 @@ import { Button } from '../../ui/Button';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Header, Screen } from '../../ui/Screen';
 import { EmptyState, Notice } from '../../ui/States';
-import { ListCardSkeleton } from '../../ui/Motion';
+import { ListCardSkeleton, ScalePressable } from '../../ui/Motion';
 import { formatDate, formatNumber, formatTime } from '../../utils/format';
 import { PLAN_STATUS_INFO } from '../../utils/planStatus';
 
@@ -110,13 +111,23 @@ function BudgetCard({
 function DayCard({
   day,
   currency,
+  dayExecutionStatus,
+  starting,
+  canStart,
+  onStart,
   onOpen,
   onEdit,
+  onAdd,
 }: {
   day: ItineraryOverviewDay;
   currency: string;
+  dayExecutionStatus?: string;
+  starting?: boolean;
+  canStart?: boolean;
+  onStart?: () => void;
   onOpen: () => void;
   onEdit?: (activity: ItineraryActivity, mode: EditMode) => void;
+  onAdd?: () => void;
 }) {
   const activities = [...day.activities].sort((a, b) => a.itemOrder - b.itemOrder);
   return (
@@ -235,7 +246,48 @@ function DayCard({
           ))}
         </View>
       )}
-      <View className="border-t border-[#E9EFED] p-3">
+      <View className="gap-2 border-t border-[#E9EFED] p-3">
+        {/* Nút bắt đầu / tiếp tục chuyến đi theo ngày ngay tại tổng quan lịch trình */}
+        {canStart && onStart && activities.length > 0 ? (
+          dayExecutionStatus === 'COMPLETED' ? (
+            <View className="flex-row items-center justify-center gap-1.5 rounded-xl bg-[#E3F6E5] px-4 py-2.5">
+              <Icon name="check-circle" size={18} color="#23793A" />
+              <Text className="text-[13px] font-bold text-[#23793A]">
+                Đã hoàn thành ngày {day.dayNumber}
+              </Text>
+            </View>
+          ) : (
+            <ScalePressable
+              scaleTo={0.97}
+              disabled={starting}
+              onPress={onStart}
+              style={{ opacity: starting ? 0.6 : 1 }}
+              className="flex-row items-center justify-center gap-1.5 rounded-xl bg-[#0E7490] px-4 py-3"
+            >
+              <Icon name="navigation" size={18} color="#FFFFFF" />
+              <Text className="text-[13px] font-bold text-white">
+                {starting
+                  ? 'Đang mở...'
+                  : dayExecutionStatus === 'IN_PROGRESS'
+                    ? `Tiếp tục ngày ${day.dayNumber}`
+                    : `Bắt đầu chuyến đi — Ngày ${day.dayNumber}`}
+              </Text>
+            </ScalePressable>
+          )
+        ) : null}
+        {/* Nút thêm địa điểm trực tiếp vào ngày này (chỉ hiện khi kế hoạch còn quyền chỉnh sửa) */}
+        {onAdd ? (
+          <ScalePressable
+            scaleTo={0.97}
+            onPress={onAdd}
+            className="flex-row items-center justify-center gap-1.5 rounded-xl border border-[#B2D9DD] bg-white px-4 py-2.5"
+          >
+            <Icon name="add-location-alt" size={18} color="#0E7490" />
+            <Text className="text-[13px] font-bold text-[#0E7490]">
+              Thêm địa điểm vào Ngày {day.dayNumber}
+            </Text>
+          </ScalePressable>
+        ) : null}
         <Pressable
           onPress={onOpen}
           className="flex-row items-center justify-between rounded-xl bg-[#F0F7F4] px-4 py-3"
@@ -272,6 +324,10 @@ export default function ItineraryOverviewScreen({
     activity: ItineraryActivity;
     mode: EditMode;
   } | null>(null);
+  const [addDay, setAddDay] = useState<ItineraryOverviewDay | null>(null);
+  const [dayStatuses, setDayStatuses] = useState<Record<number, string>>({});
+  const [startingDay, setStartingDay] = useState<number | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [tripFeedback, setTripFeedback] = useState<TripFeedbackResponse | null>(null);
@@ -282,11 +338,18 @@ export default function ItineraryOverviewScreen({
       let timer: ReturnType<typeof setTimeout> | undefined;
       setError(null);
       setNotFound(false);
-      Promise.all([tripFlowApi.overview(planId), tripFlowApi.plan(planId)])
-        .then(async ([data, plan]) => {
+      Promise.all([
+        tripFlowApi.overview(planId),
+        tripFlowApi.plan(planId),
+        tripFlowApi.tripProgress(planId).catch(() => null),
+      ])
+        .then(async ([data, plan, progress]) => {
           if (!active) return;
           setOverview(data);
           setPlanStatus(plan.status);
+          const statusMap: Record<number, string> = {};
+          for (const d of progress?.days ?? []) statusMap[d.dayNumber] = d.status;
+          setDayStatuses(statusMap);
           // Đánh giá chuyến đi: chỉ khi COMPLETED và chưa đánh giá (mỗi khách 1 lần/kế hoạch)
           const feedback = await tripFlowApi.feedback(planId).catch((caught: unknown) => {
             if (caught instanceof ClientApiError && caught.status === 404) return null;
@@ -473,6 +536,7 @@ export default function ItineraryOverviewScreen({
         </Pressable>
       </View>
 
+      {startError ? <Notice tone="warning">{startError}</Notice> : null}
       {savedNotice ? <Notice tone="success">Đã lưu thay đổi lịch trình.</Notice> : null}
 
       {days.length === 0 ? (
@@ -488,10 +552,28 @@ export default function ItineraryOverviewScreen({
               <DayCard
                 day={day}
                 currency={currency}
+                dayExecutionStatus={dayStatuses[day.dayNumber]}
+                starting={startingDay === day.dayNumber}
+                canStart={planStatus !== 'CANCELLED' && overview.status === 'ACTIVE'}
+                onStart={() => {
+                  if (startingDay !== null) return;
+                  setStartError(null);
+                  if (dayStatuses[day.dayNumber] === 'IN_PROGRESS') {
+                    navigation.navigate('LiveMap', { planId, day: day.dayNumber });
+                    return;
+                  }
+                  setStartingDay(day.dayNumber);
+                  tripFlowApi
+                    .startTripDay(planId, day.dayNumber)
+                    .then(() => navigation.navigate('LiveMap', { planId, day: day.dayNumber }))
+                    .catch((caught: unknown) => setStartError(errorMessage(caught)))
+                    .finally(() => setStartingDay(null));
+                }}
                 onOpen={() => navigation.navigate('ItineraryDay', { planId, day: day.dayNumber })}
                 onEdit={
                   canEdit ? (activity, mode) => setEditTarget({ day, activity, mode }) : undefined
                 }
+                onAdd={canEdit ? () => setAddDay(day) : undefined}
               />
             </View>
           ))}
@@ -543,6 +625,16 @@ export default function ItineraryOverviewScreen({
         onClose={() => setEditTarget(null)}
         onSaved={() => {
           setEditTarget(null);
+          setSavedNotice(true);
+          setRetryCount((n) => n + 1);
+        }}
+      />
+      <AddActivitySheet
+        overview={overview}
+        day={addDay}
+        onClose={() => setAddDay(null)}
+        onSaved={() => {
+          setAddDay(null);
           setSavedNotice(true);
           setRetryCount((n) => n + 1);
         }}

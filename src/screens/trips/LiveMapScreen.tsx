@@ -1175,18 +1175,42 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
 
         {isRunning && pendingStop ? (
           <View style={shadow.card} className="mt-3 rounded-3xl bg-white p-4">
-            <View className="flex-row items-center justify-between">
+            <View className="flex-row items-center justify-between gap-2">
               <Text className="text-[14px] font-extrabold text-[#13364A]">Tuyến đường Goong</Text>
-              <Pressable
-                onPress={() => {
-                  lastRequest.current = null;
-                  setRerouteVersion((v) => v + 1);
-                }}
-                className="flex-row items-center gap-1"
-              >
-                <Icon name="refresh" size={16} color={colors.primary} />
-                <Text className="text-[12px] font-bold text-[#0891B2]">Tính lại</Text>
-              </Pressable>
+              <View className="flex-row items-center gap-2">
+                {/* Khi đã có GPS thật thì hiện tích xanh "Đã lấy GPS" đồng bộ với Web */}
+                <Pressable
+                  onPress={tracker.retry}
+                  className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 ${
+                    location && !tracker.manual
+                      ? 'border border-[#A7F3D0] bg-[#ECFDF5]'
+                      : 'bg-[#EEF5F7]'
+                  }`}
+                >
+                  <Icon
+                    name={location && !tracker.manual ? 'check-circle' : 'my-location'}
+                    size={14}
+                    color={location && !tracker.manual ? '#10B981' : colors.primary}
+                  />
+                  <Text
+                    className={`text-[11px] font-bold ${
+                      location && !tracker.manual ? 'text-[#0F766E]' : 'text-[#0891B2]'
+                    }`}
+                  >
+                    {location && !tracker.manual ? 'Đã lấy GPS' : 'Lấy GPS'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    lastRequest.current = null;
+                    setRerouteVersion((v) => v + 1);
+                  }}
+                  className="flex-row items-center gap-1"
+                >
+                  <Icon name="refresh" size={16} color={colors.primary} />
+                  <Text className="text-[12px] font-bold text-[#0891B2]">Tính lại</Text>
+                </Pressable>
+              </View>
             </View>
             <View className="mt-2.5 flex-row gap-2">
               {VEHICLES.map((item) => (
