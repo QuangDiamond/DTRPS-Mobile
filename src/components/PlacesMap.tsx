@@ -464,7 +464,7 @@ const PlacesMap = forwardRef<
         />
 
         {accuracyShape ? (
-          <GeoJSONSource id="accuracy" data={accuracyShape}>
+          <GeoJSONSource key="accuracy" id="accuracy" data={accuracyShape}>
             <Layer
               id="accuracy-fill"
               type="fill"
@@ -473,8 +473,9 @@ const PlacesMap = forwardRef<
           </GeoJSONSource>
         ) : null}
 
+        {/* Bắt buộc gắn key trùng id để React unmount/remount khi đổi từ alt-routes sang secondary-route (MapLibre cấm đổi id của GeoJSONSource) */}
         {altRoutesCollection ? (
-          <GeoJSONSource id="alt-routes" data={altRoutesCollection}>
+          <GeoJSONSource key="alt-routes" id="alt-routes" data={altRoutesCollection}>
             <Layer
               id="alt-routes-casing"
               type="line"
@@ -488,8 +489,10 @@ const PlacesMap = forwardRef<
               layout={{ 'line-cap': 'round', 'line-join': 'round' }}
             />
           </GeoJSONSource>
-        ) : secondaryRouteShape ? (
-          <GeoJSONSource id="secondary-route" data={secondaryRouteShape}>
+        ) : null}
+
+        {!altRoutesCollection && secondaryRouteShape ? (
+          <GeoJSONSource key="secondary-route" id="secondary-route" data={secondaryRouteShape}>
             <Layer
               id="secondary-route-line"
               type="line"
@@ -500,7 +503,7 @@ const PlacesMap = forwardRef<
         ) : null}
 
         {routeShape ? (
-          <GeoJSONSource id="route" data={routeShape}>
+          <GeoJSONSource key="route" id="route" data={routeShape}>
             <Layer
               id="route-casing"
               type="line"
@@ -517,7 +520,7 @@ const PlacesMap = forwardRef<
         ) : null}
 
         {doneShape ? (
-          <GeoJSONSource id="route-done" data={doneShape}>
+          <GeoJSONSource key="route-done" id="route-done" data={doneShape}>
             <Layer
               id="route-done-line"
               type="line"

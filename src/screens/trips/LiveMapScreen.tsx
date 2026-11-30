@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/Typography';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { errorMessage } from '../../api/http';
@@ -123,6 +123,11 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
   } | null>(null);
   const sequence = useRef(0);
   const onRouteRef = useRef(false);
+  // Ghi nhận tuyến trước khi người dùng bấm nút "Tính lại" để báo đúng kết quả (đã tối ưu hay vừa cập nhật)
+  const manualRerouteRef = useRef<{
+    polyline: string | null;
+    distanceMeters: number | null;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -205,9 +210,23 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
         if (sequence.current !== requestId) return;
         setRoute(response);
         setSelectedRouteIndex(0);
+        if (manualRerouteRef.current) {
+          const prev = manualRerouteRef.current;
+          manualRerouteRef.current = null;
+          const sameRoute =
+            prev.polyline === response.route.polyline ||
+            (prev.distanceMeters !== null &&
+              Math.abs(prev.distanceMeters - response.route.distanceMeters) < 30);
+          showToast(
+            sameRoute
+              ? 'Đã kiểm tra lại — Bạn đang ở tuyến đường tối ưu nhất.'
+              : 'Đã cập nhật tuyến đường mới theo vị trí hiện tại.',
+          );
+        }
       })
       .catch((error: unknown) => {
         if (sequence.current !== requestId) return;
+        manualRerouteRef.current = null;
         setRouteError(errorMessage(error));
         setRoute(null);
       })
@@ -1261,16 +1280,41 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
                     {location && !tracker.manual ? 'Đã lấy GPS' : 'Lấy GPS'}
                   </Text>
                 </Pressable>
-                <Pressable
+                {/* Nút tính lại tuyến đường có hiệu ứng nhấn nhún + xoay tải khi đang gọi Goong */}
+                <ScalePressable
+                  scaleTo={0.94}
+                  disabled={routeLoading || detourLoading}
                   onPress={() => {
+                    if (!location) {
+                      tracker.retry();
+                      return;
+                    }
+                    const prev = {
+                      polyline: activeRoute?.polyline ?? null,
+                      distanceMeters: activeRoute?.distanceMeters ?? null,
+                    };
+                    if (detourStop && fix) {
+                      void fetchDetourRoute(fix.coordinate, detourStop, vehicle, false).then(() => {
+                        showToast('Đã cập nhật lại tuyến tới cây xăng theo vị trí hiện tại.');
+                      });
+                      return;
+                    }
+                    manualRerouteRef.current = prev;
                     lastRequest.current = null;
                     setRerouteVersion((v) => v + 1);
                   }}
-                  className="flex-row items-center gap-1"
+                  className="flex-row items-center gap-1 rounded-full bg-[#EEF5F7] px-2.5 py-1"
+                  style={{ opacity: routeLoading || detourLoading ? 0.75 : 1 }}
                 >
-                  <Icon name="refresh" size={16} color={colors.primary} />
-                  <Text className="text-[12px] font-bold text-[#0891B2]">Tính lại</Text>
-                </Pressable>
+                  {routeLoading || detourLoading ? (
+                    <ActivityIndicator size="small" color={colors.primary} />
+                  ) : (
+                    <Icon name="refresh" size={15} color={colors.primary} />
+                  )}
+                  <Text className="text-[11.5px] font-bold text-[#0891B2]">
+                    {routeLoading || detourLoading ? 'Đang tính...' : 'Tính lại'}
+                  </Text>
+                </ScalePressable>
               </View>
             </View>
             <View className="mt-2.5 flex-row gap-2">
