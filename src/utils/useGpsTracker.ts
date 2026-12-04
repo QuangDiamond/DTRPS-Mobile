@@ -10,7 +10,8 @@ import {
 /**
  * Theo dõi GPS của điện thoại và lọc bớt vị trí xấu trước khi dùng để dẫn đường
  * (bản mobile của useGpsTracker trên web):
- *  - bỏ vị trí sai số quá lớn (trừ khi chờ mãi không có vị trí tốt hơn),
+ *  - bỏ vị trí sai số quá lớn và cứ tiếp tục dò cho tới khi có vị trí đủ chính xác,
+ *  - tự khởi động lại việc dò khi lỗi hoặc lâu không có vị trí tốt,
  *  - bỏ vị trí "nhảy" xa bất thường,
  *  - không dùng vị trí ngoài Việt Nam (giả lập Android hay đặt ở Mỹ), báo `suspicious`,
  *  - giữ vị trí ổn định khi đứng yên và tính hướng đi từ chuyển động.
@@ -37,13 +38,18 @@ export interface GpsTracker {
   suspicious: boolean;
   rejected: Coordinate | null;
   manual: boolean;
+  /** Đang dò GPS (bật định vị nhưng chưa có vị trí đủ chính xác). */
+  searching: boolean;
   retry: () => void;
   setManual: (coordinate: Coordinate) => void;
   clearManual: () => void;
 }
 
 const MAX_ACCURACY_METERS = 500;
-const POOR_FIX_FALLBACK_MS = 15_000;
+/** Chưa có vị trí tốt sau ngần này thì khởi động lại việc theo dõi GPS. */
+const RESTART_IF_NO_FIX_MS = 20_000;
+/** Chờ trước khi dò lại sau lỗi. */
+const RETRY_AFTER_ERROR_MS = 2_000;
 const LOW_ACCURACY_METERS = 200;
 const JUMP_DISTANCE_METERS = 500;
 const JUMP_SPEED_MPS = 60;
@@ -68,19 +74,21 @@ export function useGpsTracker(enabled: boolean): GpsTracker {
   const [message, setMessage] = useState('Chưa bật định vị');
   const [rejected, setRejected] = useState<Coordinate | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [blocked, setBlocked] = useState(false);
 
   useEffect(() => {
+    setBlocked(false);
     if (!enabled) return;
 
     let cancelled = false;
     let subscription: Location.LocationSubscription | null = null;
-    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let denied = false;
 
     let last: GpsFix | null = null;
-    let bestPoor: Sample | null = null;
     let jumpCandidates: Sample[] = [];
 
-    setMessage('Đang lấy GPS hiện tại...');
+    setMessage('Đang lấy vị trí chính xác...');
     setRawFix(null);
     setRejected(null);
 
@@ -146,18 +154,12 @@ export function useGpsTracker(enabled: boolean): GpsTracker {
         return;
       }
 
-      // 2. Sai số quá lớn: đợi vị trí tốt hơn.
+      // 2. Sai số quá lớn: không dùng, tiếp tục dò cho tới khi có vị trí đủ chính xác.
       if (sample.accuracy > MAX_ACCURACY_METERS) {
         if (last) return;
-        if (!bestPoor || sample.accuracy < bestPoor.accuracy) bestPoor = sample;
         setMessage(
-          `GPS chưa chính xác (sai số khoảng ${Math.round(sample.accuracy)} m), đang chờ tín hiệu tốt hơn...`,
+          `Đang tìm vị trí chính xác (hiện sai số khoảng ${Math.round(sample.accuracy)} m)...`,
         );
-        if (fallbackTimer === undefined) {
-          fallbackTimer = setTimeout(() => {
-            if (!cancelled && !last && bestPoor) accept(bestPoor);
-          }, POOR_FIX_FALLBACK_MS);
-        }
         return;
       }
 
@@ -181,10 +183,15 @@ export function useGpsTracker(enabled: boolean): GpsTracker {
       accept(sample);
     };
 
-    (async () => {
+    const startWatch = async () => {
+      subscription?.remove();
+      subscription = null;
       const permission = await Location.requestForegroundPermissionsAsync();
       if (cancelled) return;
       if (!permission.granted) {
+        // Bị từ chối quyền: dò lại cũng vô ích, chờ người dùng cấp quyền.
+        denied = true;
+        setBlocked(true);
         setMessage('Bạn chưa cấp quyền vị trí. Hãy bật định vị cho ứng dụng trong Cài đặt.');
         return;
       }
@@ -194,14 +201,30 @@ export function useGpsTracker(enabled: boolean): GpsTracker {
       );
       if (cancelled) watcher.remove();
       else subscription = watcher;
-    })().catch(() => {
-      if (!cancelled) setMessage('Thiết bị chưa xác định được vị trí GPS.');
-    });
+    };
+
+    const run = () => {
+      startWatch().catch(() => {
+        if (cancelled) return;
+        // Lỗi (GPS tắt, chưa xác định được): giữ vị trí cũ nếu có và tự dò lại.
+        if (!last) setMessage('Thiết bị chưa xác định được vị trí GPS. Đang thử lại...');
+        if (retryTimer !== undefined) clearTimeout(retryTimer);
+        retryTimer = setTimeout(run, RETRY_AFTER_ERROR_MS);
+      });
+    };
+
+    run();
+
+    // Chưa có vị trí tốt thì định kỳ khởi động lại việc theo dõi GPS cho tới khi có.
+    const watchdog = setInterval(() => {
+      if (!cancelled && !denied && !last) run();
+    }, RESTART_IF_NO_FIX_MS);
 
     return () => {
       cancelled = true;
       subscription?.remove();
-      if (fallbackTimer !== undefined) clearTimeout(fallbackTimer);
+      if (retryTimer !== undefined) clearTimeout(retryTimer);
+      clearInterval(watchdog);
     };
   }, [enabled, attempt]);
 
@@ -235,6 +258,7 @@ export function useGpsTracker(enabled: boolean): GpsTracker {
     suspicious: !manualFix && rejected !== null,
     rejected: manualFix ? null : rejected,
     manual: manualFix !== null,
+    searching: enabled && !blocked && fix === null,
     retry,
     setManual,
     clearManual,
