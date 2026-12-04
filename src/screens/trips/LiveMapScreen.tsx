@@ -44,10 +44,19 @@ type LatLng = { latitude: number; longitude: number };
 /** Màu tuyến và nhãn khi ghé tạm cây xăng */
 const DETOUR_COLOR = '#EA580C';
 
-const VEHICLES: { value: GoongVehicle; label: string }[] = [
-  { value: 'car', label: 'Ô tô' },
-  { value: 'bike', label: 'Xe máy' },
+const VEHICLES: { value: GoongVehicle; label: string; icon: IconName }[] = [
+  { value: 'car', label: 'Ô tô', icon: 'directions-car' },
+  { value: 'bike', label: 'Xe máy', icon: 'two-wheeler' },
 ];
+
+/** Thời gian ngắn gọn dưới icon phương tiện, kiểu Google Maps: "55 phút", "1 giờ 22". */
+function shortDuration(seconds: number) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  if (minutes < 60) return `${minutes} phút`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return rest ? `${hours} giờ ${rest}` : `${hours} giờ`;
+}
 
 /** Khoảng cách đường chim bay (mét) */
 function distanceMeters(a: LatLng, b: LatLng): number {
@@ -87,6 +96,11 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
   const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
   const [vehicle, setVehicle] = useState<GoongVehicle>('car');
+  // Thời gian tuyến nhanh nhất đã tính cho từng phương tiện (theo chặng) để hiện dưới icon.
+  // Chỉ dùng kết quả đã có — không gọi Goong thêm cho phương tiện chưa chọn.
+  const [vehicleEta, setVehicleEta] = useState<
+    Partial<Record<GoongVehicle, { itemId: number; seconds: number }>>
+  >({});
   // Chế độ dẫn đường toàn màn hình kiểu Google Maps
   const [navMode, setNavMode] = useState(false);
   const [following, setFollowing] = useState(false);
@@ -210,6 +224,14 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
         if (sequence.current !== requestId) return;
         setRoute(response);
         setSelectedRouteIndex(0);
+        const fastest = Math.min(
+          response.route.durationSeconds,
+          ...(response.route.alternatives ?? []).map((item) => item.durationSeconds),
+        );
+        setVehicleEta((current) => ({
+          ...current,
+          [vehicle]: { itemId: response.itemId, seconds: fastest },
+        }));
         if (manualRerouteRef.current) {
           const prev = manualRerouteRef.current;
           manualRerouteRef.current = null;
@@ -1017,8 +1039,8 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
         ) : null}
       </View>
 
-      {/* Khay trượt ngang chọn tuyến thay thế khi đang navMode */}
-      {navMode && showRoutesPanel && !detourStop && allMainRoutes.length > 1 ? (
+      {/* Khay trượt ngang chọn tuyến thay thế (mở từ nút "Đổi tuyến") */}
+      {showRoutesPanel && !detourStop && allMainRoutes.length > 1 ? (
         <FadeInView offset={16} duration={220}>
           <View className="border-t border-[#CBE7EE] bg-[#F4FBFD] px-4 py-3">
             <View className="mb-2 flex-row items-center justify-between">
@@ -1207,43 +1229,15 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
         )}
 
         {isRunning && tracker.suspicious ? (
-          <View className="mt-3 gap-2">
+          <View className="mt-3">
             <Notice tone="warning" title="Vị trí GPS có vẻ không đúng">
-              {tracker.message} Hãy thử lại GPS hoặc chọn vị trí của bạn trên bản đồ.
+              {tracker.message} Hệ thống vẫn đang tiếp tục dò lại GPS.
             </Notice>
-            <View className="flex-row gap-2">
-              <View className="flex-1">
-                <Button title="Thử GPS lại" variant="outline" size="sm" onPress={tracker.retry} />
-              </View>
-              <View className="flex-1">
-                <Button
-                  title="Chọn vị trí của tôi"
-                  icon="place"
-                  size="sm"
-                  onPress={() => {
-                    setNavMode(false);
-                    setPicking(true);
-                  }}
-                />
-              </View>
-            </View>
           </View>
         ) : isRunning && !location ? (
-          <View className="mt-3 gap-2">
+          <View className="mt-3 flex-row items-center justify-center gap-2">
+            {tracker.searching ? <ActivityIndicator size="small" color={colors.primary} /> : null}
             <Text className="text-center text-[12px] text-[#72818C]">{tracker.message}</Text>
-            <Button title="Thử lấy GPS lại" variant="outline" size="sm" onPress={tracker.retry} />
-          </View>
-        ) : null}
-
-        {isRunning && tracker.manual ? (
-          <View className="mt-3">
-            <Notice tone="info">Đang dùng vị trí bạn chọn trên bản đồ.</Notice>
-            <Button
-              title="Dùng GPS thật"
-              variant="outline"
-              size="sm"
-              onPress={tracker.clearManual}
-            />
           </View>
         ) : null}
 
@@ -1257,80 +1251,66 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
           <View style={shadow.card} className="mt-3 rounded-3xl bg-white p-4">
             <View className="flex-row items-center justify-between gap-2">
               <Text className="text-[14px] font-extrabold text-[#13364A]">Tuyến đường Goong</Text>
-              <View className="flex-row items-center gap-2">
-                {/* Khi đã có GPS thật thì hiện tích xanh "Đã lấy GPS" đồng bộ với Web */}
-                <Pressable
-                  onPress={tracker.retry}
+              {!detourStop && allMainRoutes.length > 1 ? (
+                <ScalePressable
+                  scaleTo={0.94}
+                  onPress={toggleRoutesPanel}
                   className={`flex-row items-center gap-1 rounded-full px-2.5 py-1 ${
-                    location && !tracker.manual
-                      ? 'border border-[#A7F3D0] bg-[#ECFDF5]'
-                      : 'bg-[#EEF5F7]'
+                    showRoutesPanel ? 'bg-[#0891B2]' : 'bg-[#EEF5F7]'
                   }`}
                 >
                   <Icon
-                    name={location && !tracker.manual ? 'check-circle' : 'my-location'}
-                    size={14}
-                    color={location && !tracker.manual ? '#10B981' : colors.primary}
+                    name="alt-route"
+                    size={15}
+                    color={showRoutesPanel ? '#FFFFFF' : colors.primary}
                   />
                   <Text
-                    className={`text-[11px] font-bold ${
-                      location && !tracker.manual ? 'text-[#0F766E]' : 'text-[#0891B2]'
+                    className={`text-[11.5px] font-bold ${
+                      showRoutesPanel ? 'text-white' : 'text-[#0891B2]'
                     }`}
                   >
-                    {location && !tracker.manual ? 'Đã lấy GPS' : 'Lấy GPS'}
-                  </Text>
-                </Pressable>
-                {/* Nút tính lại tuyến đường có hiệu ứng nhấn nhún + xoay tải khi đang gọi Goong */}
-                <ScalePressable
-                  scaleTo={0.94}
-                  disabled={routeLoading || detourLoading}
-                  onPress={() => {
-                    if (!location) {
-                      tracker.retry();
-                      return;
-                    }
-                    const prev = {
-                      polyline: activeRoute?.polyline ?? null,
-                      distanceMeters: activeRoute?.distanceMeters ?? null,
-                    };
-                    if (detourStop && fix) {
-                      void fetchDetourRoute(fix.coordinate, detourStop, vehicle, false).then(() => {
-                        showToast('Đã cập nhật lại tuyến tới cây xăng theo vị trí hiện tại.');
-                      });
-                      return;
-                    }
-                    manualRerouteRef.current = prev;
-                    lastRequest.current = null;
-                    setRerouteVersion((v) => v + 1);
-                  }}
-                  className="flex-row items-center gap-1 rounded-full bg-[#EEF5F7] px-2.5 py-1"
-                  style={{ opacity: routeLoading || detourLoading ? 0.75 : 1 }}
-                >
-                  {routeLoading || detourLoading ? (
-                    <ActivityIndicator size="small" color={colors.primary} />
-                  ) : (
-                    <Icon name="refresh" size={15} color={colors.primary} />
-                  )}
-                  <Text className="text-[11.5px] font-bold text-[#0891B2]">
-                    {routeLoading || detourLoading ? 'Đang tính...' : 'Tính lại'}
+                    {`Đổi tuyến (${allMainRoutes.length})`}
                   </Text>
                 </ScalePressable>
-              </View>
+              ) : routeLoading || detourLoading ? (
+                <ActivityIndicator size="small" color={colors.primary} />
+              ) : null}
             </View>
-            <View className="mt-2.5 flex-row gap-2">
-              {VEHICLES.map((item) => (
-                <Pressable
-                  key={item.value}
-                  onPress={() => setVehicle(item.value)}
-                  className={`flex-1 items-center rounded-xl py-2 ${vehicle === item.value ? 'bg-[#0891B2]' : 'bg-[#EEF5F7]'}`}
-                >
-                  <Text
-                    className={`text-[12.5px] font-bold ${vehicle === item.value ? 'text-white' : 'text-[#557080]'}`}
+
+            {/* CHỌN PHƯƠNG TIỆN — hàng icon kiểu Google Maps, thời gian dưới mỗi icon */}
+            <View className="mt-2.5 flex-row gap-1">
+              {VEHICLES.map((item) => {
+                const active = vehicle === item.value;
+                const eta = vehicleEta[item.value];
+                const known = eta && eta.itemId === pendingStop.itemId ? eta.seconds : null;
+                return (
+                  <Pressable
+                    key={item.value}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: active }}
+                    accessibilityLabel={item.label}
+                    onPress={() => {
+                      if (!active) setVehicle(item.value);
+                    }}
+                    className="w-[76px] items-center gap-1 py-1"
                   >
-                    {item.label}
-                  </Text>
-                </Pressable>
-              ))}
+                    <View
+                      className={`h-8 w-14 items-center justify-center rounded-full ${
+                        active ? 'bg-[#BDEAF0]' : ''
+                      }`}
+                    >
+                      <Icon name={item.icon} size={22} color={active ? '#0B4F5E' : '#3C5566'} />
+                    </View>
+                    <Text
+                      className={`text-[11.5px] ${
+                        active ? 'font-extrabold text-[#14364F]' : 'font-semibold text-[#557080]'
+                      }`}
+                    >
+                      {known !== null ? shortDuration(known) : item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
             </View>
             {routeLoading && !route ? (
               <Text className="mt-3 text-[12px] text-[#72818C]">Đang tính đường đi…</Text>
@@ -1342,51 +1322,6 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
             ) : null}
             {activeRoute ? (
               <View className="mt-3">
-                {!detourStop && allMainRoutes.length > 1 ? (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 8, paddingBottom: 10 }}
-                  >
-                    {allMainRoutes.map((item, idx) => {
-                      const active = idx === selectedRouteIndex;
-                      const diffMin = Math.round(
-                        (item.durationSeconds - allMainRoutes[0].durationSeconds) / 60,
-                      );
-                      return (
-                        <Pressable
-                          key={idx}
-                          onPress={() => chooseAlternativeRoute(idx)}
-                          className={`rounded-2xl border px-3 py-2 ${
-                            active
-                              ? 'border-[#0891B2] bg-[#ECFEFF]'
-                              : 'border-[#E5ECEF] bg-[#F8FAFC]'
-                          }`}
-                        >
-                          <Text
-                            className={`text-[11px] font-bold ${
-                              active ? 'text-[#0E7490]' : 'text-[#557080]'
-                            }`}
-                          >
-                            {idx === 0 ? 'Tuyến nhanh nhất' : `Tuyến ${idx + 1}`}
-                          </Text>
-                          <Text className="mt-0.5 text-[13px] font-extrabold text-[#13364A]">
-                            {item.durationText || formatDurationSeconds(item.durationSeconds)}
-                          </Text>
-                          <Text className="text-[11px] text-[#72818C]">
-                            {item.distanceText || formatDistance(item.distanceMeters)}
-                            {idx > 0 && diffMin > 0
-                              ? ` (+${diffMin}p)`
-                              : idx > 0 && diffMin < 0
-                                ? ` (${diffMin}p)`
-                                : ''}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                ) : null}
-
                 <View className="flex-row gap-3">
                   <View className="flex-1 rounded-2xl bg-[#ECFEFF] p-3">
                     <Text className="text-[11px] text-[#557080]">Còn lại</Text>
@@ -1589,11 +1524,6 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
             />
           ) : null}
         </View>
-
-        <Text className="mt-4 text-center text-[11px] leading-[17px] text-[#8193A0]">
-          Goong cung cấp tuyến và thời gian dự kiến. Bạn tự xác nhận đã đến địa điểm; không tự động
-          đánh dấu chỉ dựa vào GPS.
-        </Text>
       </ScrollView>
 
       {/* Thanh đáy khi đang navMode — đồng bộ y hệt Ảnh 1 (PlaceDirectionsMap) */}
