@@ -1,3 +1,7 @@
+import { translatePlaceNameViToEn } from './placeNameEn';
+
+export { translatePlaceNameViToEn };
+
 export type AppLanguage = 'vi' | 'en';
 
 /**
@@ -399,20 +403,57 @@ const EXACT_VI_TO_EN: Record<string, string> = {
   'Không rõ': 'Unknown',
   'Hôm nay': 'Today',
   'Tiếng Việt': 'Tiếng Việt',
+
+  // Live Map (vehicle picker, route switcher, auto GPS retry, modals)
+  'Chưa có vị trí GPS để tìm cây xăng gần bạn.': 'No GPS location to search nearby gas stations.',
+  'Không tìm thấy cây xăng nào trong bán kính 5 km.': 'No gas stations found within 5 km.',
+  'Chưa có vị trí GPS để chỉ đường tới cây xăng.': 'No GPS location to navigate to gas station.',
+  'Bỏ qua địa điểm này?': 'Skip this stop?',
+  'Giữ địa điểm': 'Keep stop',
+  'Các địa điểm của ngày đã được hoàn thành hoặc bỏ qua. Tiến độ sẽ được lưu vĩnh viễn.':
+    'All stops for today are completed or skipped. Progress will be saved permanently.',
+  'Để sau': 'Later',
+  'Xem bản đồ': 'View map',
+  'Đóng bản đồ?': 'Close map?',
+  'Tiến độ đã được lưu. Bạn có thể trở lại và tiếp tục hành trình sau.':
+    'Progress has been saved. You can come back and continue your trip later.',
+  'Ở lại': 'Stay',
+  'Về lịch trình': 'Back to itinerary',
+  'Không tải được lịch trình.': 'Could not load itinerary.',
+  'Đang tính đường...': 'Calculating route...',
+  'Đang tính đường đi…': 'Calculating route...',
+  'Đã dùng vị trí bạn chọn trên bản đồ để chỉ đường.':
+    'Using your selected map location for directions.',
+  'Đóng bản đồ': 'Close map',
+  'Vị trí của tôi': 'My location',
+  'Tắt giọng đọc': 'Mute voice guidance',
+  'Bật giọng đọc': 'Enable voice guidance',
+  'Chọn tuyến đường khác': 'Choose another route',
+  'Bản đồ mặc định': 'Default map',
+  'Ảnh vệ tinh': 'Satellite view',
+  'Về vị trí của tôi': 'Recenter to my location',
+  'Xem toàn tuyến': 'Fit full route',
+  'Ngày này không có địa điểm tham quan.': 'No stops scheduled for this day.',
+  'Đã xử lý tất cả địa điểm của ngày.': 'All stops for today have been handled.',
+  'Vị trí GPS có vẻ không đúng': 'GPS location looks inaccurate',
+  'Về chi tiết lịch trình': 'Back to itinerary details',
+  'Ẩn chi tiết chuyến đi': 'Hide trip details',
+  'Xem chi tiết & bước rẽ': 'View details & turn steps',
+  'Chạm lên bản đồ để chọn vị trí của bạn': 'Tap on the map to pick your location',
+  'Sai số GPS lớn, vị trí chỉ mang tính tham khảo.':
+    'Low GPS accuracy, location is approximate.',
+  'Chưa bật định vị': 'Location not enabled',
+  'Đang lấy vị trí chính xác...': 'Getting accurate location...',
+  'GPS báo vị trí ngoài Việt Nam nên có vẻ không đúng (giả lập vị trí hoặc VPN?).':
+    'GPS reported a location outside Vietnam (mock location or VPN?).',
+  'Bỏ qua vị trí GPS nhảy bất thường, đang chờ xác nhận...':
+    'Ignored abnormal GPS jump, waiting for confirmation...',
+  'Bạn chưa cấp quyền vị trí. Hãy bật định vị cho ứng dụng trong Cài đặt.':
+    'Location permission denied. Please enable location for the app in Settings.',
+  'Thiết bị chưa xác định được vị trí GPS. Đang thử lại...':
+    'Device could not determine GPS location. Retrying...',
+  'Đang dùng vị trí bạn chọn trên bản đồ': 'Using your picked location on the map',
 };
-
-const VIETNAMESE_CHAR_RE =
-  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
-
-/** Chuyển tên địa điểm / địa chỉ tiếng Việt sang dạng Latinh không dấu khi xem tiếng Anh (VD: Hà Nội → Ha Noi) */
-function stripVietnameseDiacritics(text: string): string {
-  if (!VIETNAMESE_CHAR_RE.test(text)) return text;
-  return text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D');
-}
 
 function translateDurationViToEn(text: string): string {
   return text
@@ -576,13 +617,13 @@ export function translateViToEn(input: string): string {
     return `Day ${m[1]} is currently in progress. Please complete it first.`;
   }
   if ((m = trimmed.match(/^Đang xem vị trí:\s*(.+?)\s*\(đi sau chặng hiện tại\)$/))) {
-    return `Previewing location: ${m[1]} (after current stop)`;
+    return `Previewing location: ${translatePlaceNameViToEn(m[1])} (after current stop)`;
   }
   if ((m = trimmed.match(/^Đang xem vị trí:\s*(.+)$/))) {
-    return `Previewing location: ${m[1]}`;
+    return `Previewing location: ${translatePlaceNameViToEn(m[1])}`;
   }
   if ((m = trimmed.match(/^Đang xem chặng hiện tại:\s*(.+)$/))) {
-    return `Viewing current stop: ${m[1]}`;
+    return `Viewing current stop: ${translatePlaceNameViToEn(m[1])}`;
   }
   if ((m = trimmed.match(/^Đổi tuyến\s*\((\d+)\)$/))) {
     return `Routes (${m[1]})`;
@@ -599,39 +640,69 @@ export function translateViToEn(input: string): string {
   if ((m = trimmed.match(/^GPS chưa chính xác\s*·\s*sai số khoảng\s+(\d+)\s*m$/))) {
     return `Low GPS accuracy · ~${m[1]} m`;
   }
+  if ((m = trimmed.match(/^Đang tìm vị trí chính xác\s*\(hiện sai số khoảng\s+(\d+)\s*m\)\.{3}$/))) {
+    return `Acquiring accurate location (currently ~${m[1]} m)...`;
+  }
+  if ((m = trimmed.match(/^Đã hoàn thành:\s*(.+)$/))) {
+    return `Completed: ${translatePlaceNameViToEn(m[1])}`;
+  }
+  if ((m = trimmed.match(/^Đã bỏ qua:\s*(.+)$/))) {
+    return `Skipped: ${translatePlaceNameViToEn(m[1])}`;
+  }
+  if ((m = trimmed.match(/^Đang ghé tạm:\s*(.+)$/))) {
+    return `Detouring to: ${translatePlaceNameViToEn(m[1])}`;
+  }
+  if ((m = trimmed.match(/^Hoàn thành Ngày\s+(\d+)\?$/))) {
+    return `Complete Day ${m[1]}?`;
+  }
+  if ((m = trimmed.match(/^Hoàn thành Ngày\s+(\d+)$/))) {
+    return `Complete Day ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Đã hoàn thành Ngày\s+(\d+)$/))) {
+    return `Completed Day ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Đã bắt đầu Ngày\s+(\d+)\.\s*Đang lấy vị trí GPS\.{3}$/))) {
+    return `Started Day ${m[1]}. Getting GPS location...`;
+  }
+  if ((m = trimmed.match(/^Bỏ qua\s*[“"](.+?)[”"]\s*và chuyển tới địa điểm tiếp theo\?$/))) {
+    return `Skip "${translatePlaceNameViToEn(m[1])}" and move to the next stop?`;
+  }
+  if ((m = trimmed.match(/^·\s*Đến lúc\s+(.+)$/))) {
+    return `· ETA ${m[1]}`;
+  }
   if ((m = trimmed.match(/^Đang dẫn đường tới cây xăng\s+(.+)$/))) {
-    return `Navigating to gas station ${m[1]}`;
+    return `Navigating to gas station ${translatePlaceNameViToEn(m[1])}`;
   }
   if ((m = trimmed.match(/^Quay lại tuyến đi\s+(.+)$/))) {
-    return `Back to route to ${m[1]}`;
+    return `Back to route to ${translatePlaceNameViToEn(m[1])}`;
   }
   if ((m = trimmed.match(/^Về tuyến đi\s+(.+)$/))) {
-    return `Back to route to ${m[1]}`;
+    return `Back to route to ${translatePlaceNameViToEn(m[1])}`;
   }
   if ((m = trimmed.match(/^Tuyến tới\s+(.+)$/))) {
-    return `Route to ${m[1]}`;
+    return `Route to ${translatePlaceNameViToEn(m[1])}`;
   }
   if ((m = trimmed.match(/^Đi tới\s+(.+)$/))) {
-    return `Head to ${m[1]}`;
+    return `Head to ${translatePlaceNameViToEn(m[1])}`;
   }
   if (/(\d+\s+(?:giờ|phút)|\([+-]?\d+p\))/.test(trimmed)) {
     return translateDurationViToEn(trimmed);
   }
   if ((m = trimmed.match(/^Ngày\s+(\d+)\s*·\s*(.+)$/))) {
-    const right = EXACT_VI_TO_EN[m[2].trim()] ?? stripVietnameseDiacritics(m[2].trim());
+    const right = EXACT_VI_TO_EN[m[2].trim()] ?? translatePlaceNameViToEn(m[2].trim());
     return `Day ${m[1]} · ${right}`;
   }
   if ((m = trimmed.match(/^đến\s+(.+)$/))) {
-    return `to ${stripVietnameseDiacritics(m[1])}`;
+    return `to ${translatePlaceNameViToEn(m[1])}`;
   }
   if ((m = trimmed.match(/^([^·]+?)\s*·\s*(.+)$/))) {
     const rawLeft = m[1].trim();
     const rawRight = m[2].trim();
-    const left = EXACT_VI_TO_EN[rawLeft] ?? stripVietnameseDiacritics(rawLeft);
-    const right = EXACT_VI_TO_EN[rawRight] ?? stripVietnameseDiacritics(rawRight);
+    const left = EXACT_VI_TO_EN[rawLeft] ?? translatePlaceNameViToEn(rawLeft);
+    const right = EXACT_VI_TO_EN[rawRight] ?? translatePlaceNameViToEn(rawRight);
     if (left !== rawLeft || right !== rawRight) return `${left} · ${right}`;
   }
 
-  // Bỏ dấu tên địa điểm, địa chỉ, tên tỉnh thành tiếng Việt khi đang ở chế độ tiếng Anh
-  return stripVietnameseDiacritics(input);
+  // Chuẩn hóa tên địa điểm tiếng Việt sang tiếng Anh (3 lớp: ngoại lệ → đảo tiền tố → bỏ dấu)
+  return translatePlaceNameViToEn(input);
 }
