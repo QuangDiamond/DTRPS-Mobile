@@ -3,12 +3,20 @@ import { Pressable, View } from 'react-native';
 import { Text } from '../../ui/Typography';
 import { ClientApiError, errorMessage } from '../../api/http';
 import { referenceApi } from '../../api/referenceApi';
-import { tripFlowApi, type TravelPace, type TravelPlanResponse } from '../../api/tripFlowApi';
+import {
+  tripFlowApi,
+  type TravelPace,
+  type TravelPlanResponse,
+  type TripRecommendationOptions,
+  type TripTransport,
+} from '../../api/tripFlowApi';
 import type { CategoryGroup, ReferenceItem } from '../../api/types';
 import {
   BudgetInput,
+  MultiProvincePicker,
   PacePicker,
   ProvinceSheet,
+  RecommendationOptionsSections,
   SectionCard,
   SelectBox,
   Stepper,
@@ -63,7 +71,11 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
   const [retry, setRetry] = useState(0);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [destination, setDestination] = useState('');
+  const [provinceCodes, setProvinceCodes] = useState<string[]>([]);
+  const [transports, setTransports] = useState<TripTransport[]>(['car']);
+  const [dining, setDining] = useState<TripRecommendationOptions['dining']>('ANY');
+  const [lodgingCodes, setLodgingCodes] = useState<string[]>([]);
+  const [priority, setPriority] = useState<TripRecommendationOptions['priority']>('DEFAULT');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [budget, setBudget] = useState('');
@@ -88,7 +100,18 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
         setData({ plan, provinces, groups, hasItinerary });
         setTitle(plan.title);
         setDescription(plan.description ?? '');
-        setDestination(plan.destination);
+        const savedCodes = plan.recommendationOptions?.provinceCodes?.filter(Boolean) ?? [];
+        if (savedCodes.length > 0) {
+          setProvinceCodes(savedCodes);
+        } else {
+          const matched = provinces.find((item) => item.name === plan.destination);
+          setProvinceCodes(matched ? [matched.code] : []);
+        }
+        const savedTransports = plan.recommendationOptions?.transports?.filter(Boolean) ?? [];
+        setTransports(savedTransports.length > 0 ? savedTransports : ['car']);
+        setDining(plan.recommendationOptions?.dining ?? 'ANY');
+        setLodgingCodes(plan.recommendationOptions?.lodgingCodes ?? []);
+        setPriority(plan.recommendationOptions?.priority ?? 'DEFAULT');
         setStartDate(plan.startDate);
         setEndDate(plan.endDate);
         setBudget(
@@ -137,6 +160,12 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
     );
   }
 
+  const destinations = provinceCodes.flatMap((code) =>
+    provinces.filter((item) => item.code === code),
+  );
+  const destinationName = destinations[0]?.name ?? plan.destination;
+  const lodgingTypes = groups.find((group) => group.code === 'lodging')?.subtypes ?? [];
+
   const toggleCode = (code: string) =>
     setCategoryCodes((current) =>
       current.includes(code) ? current.filter((item) => item !== code) : [...current, code],
@@ -148,7 +177,8 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
     const trimmed = title.trim();
     if (!trimmed) return setError('Hãy nhập tên kế hoạch.');
     if (trimmed.length > 255) return setError('Tên kế hoạch tối đa 255 ký tự.');
-    if (!destination) return setError('Hãy chọn điểm đến.');
+    if (provinceCodes.length === 0 && !destinationName) return setError('Hãy chọn điểm đến.');
+    if (transports.length === 0) return setError('Hãy chọn ít nhất một phương tiện.');
     if (!startDate || !endDate) return setError('Hãy chọn ngày đi và ngày về.');
     if (endDate < startDate) return setError('Ngày về phải bằng hoặc sau ngày đi.');
     const budgetValue = budget.trim() === '' ? null : Number(budget);
@@ -159,8 +189,18 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
     setSaving(true);
     try {
       await tripFlowApi.updatePlan(plan.planId, {
-        title: trimmed,
-        destination,
+        title: hasItinerary ? plan.title : trimmed,
+        destination: hasItinerary ? plan.destination : destinationName,
+        recommendationOptions: {
+          provinceCodes:
+            hasItinerary && plan.recommendationOptions?.provinceCodes?.length
+              ? plan.recommendationOptions.provinceCodes
+              : provinceCodes,
+          transports,
+          dining,
+          lodgingCodes,
+          priority,
+        },
         startDate,
         endDate,
         budget: budgetValue,
@@ -196,13 +236,24 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
     >
       {hasItinerary ? (
         <Notice tone="warning">
-          Kế hoạch đã có lịch trình nên không đổi được điểm đến, ngày đi và ngày về. Các thông tin
-          khác vẫn sửa được.
+          Kế hoạch đã có lịch trình nên không đổi được tên và điểm đến. Ngày đi/ngày về vẫn sửa
+          được, trừ khi rút ngắn mà cắt mất ngày đã có hoạt động — khi đó cần xóa hoạt động ở những
+          ngày đó trước.
         </Notice>
       ) : null}
 
-      <SectionCard icon="edit" title="Thông tin chung" subtitle="Tên và mô tả kế hoạch">
-        <Field label="Tên kế hoạch" value={title} onChangeText={setTitle} maxLength={255} />
+      <SectionCard
+        icon="edit"
+        title="Thông tin chung"
+        subtitle={hasItinerary ? 'Tên đã khóa vì kế hoạch có lịch trình' : 'Tên và mô tả kế hoạch'}
+      >
+        <Field
+          label="Tên kế hoạch"
+          value={title}
+          onChangeText={setTitle}
+          maxLength={255}
+          editable={!hasItinerary}
+        />
         <Field
           label="Mô tả"
           value={description}
@@ -212,13 +263,24 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
         />
       </SectionCard>
 
-      <SectionCard icon="location-on" title="Điểm đến & thời gian">
-        <SelectBox
-          icon="near-me"
-          value={destination || null}
-          placeholder="Chọn tỉnh/thành"
+      <SectionCard
+        icon="location-on"
+        title="Điểm đến & thời gian"
+        subtitle={
+          hasItinerary
+            ? 'Điểm đến đã khóa — ngày đi/ngày về vẫn sửa được'
+            : 'Tỉnh/thành, ngày đi và ngày về'
+        }
+      >
+        <MultiProvincePicker
+          provinces={provinces}
+          selectedCodes={provinceCodes}
           disabled={hasItinerary}
-          onPress={() => setPicking('province')}
+          placeholder="Chọn tỉnh/thành"
+          onRemove={(code) =>
+            setProvinceCodes((current) => current.filter((item) => item !== code))
+          }
+          onAddPress={() => setPicking('province')}
         />
         <View className="mt-3 flex-row gap-2.5">
           <View className="flex-1">
@@ -227,7 +289,6 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
               icon="event"
               value={formatDate(startDate)}
               placeholder=""
-              disabled={hasItinerary}
               onPress={() => setPicking('start')}
             />
           </View>
@@ -237,7 +298,6 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
               icon="event"
               value={formatDate(endDate)}
               placeholder=""
-              disabled={hasItinerary}
               onPress={() => setPicking('end')}
             />
           </View>
@@ -254,6 +314,19 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
       >
         <BudgetInput value={budget} onChange={setBudget} />
       </SectionCard>
+
+      <RecommendationOptionsSections
+        transports={transports}
+        onChangeTransports={setTransports}
+        dining={dining}
+        onChangeDining={setDining}
+        diningSubtitle="Lựa chọn phong cách ăn uống"
+        lodgingTypes={lodgingTypes}
+        lodgingCodes={lodgingCodes}
+        onChangeLodgingCodes={setLodgingCodes}
+        priority={priority}
+        onChangePriority={setPriority}
+      />
 
       <SectionCard icon="speed" title="Nhịp độ chuyến đi" subtitle="Tần suất và mật độ hoạt động">
         <PacePicker value={pace} onChange={setPace} />
@@ -296,10 +369,14 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
 
       <ProvinceSheet
         visible={picking === 'province'}
-        provinces={provinces}
-        selected={destination}
+        provinces={provinces.filter((item) => !provinceCodes.includes(item.code))}
+        selected={null}
         onClose={() => setPicking(null)}
-        onSelect={(item) => setDestination(item.name)}
+        onSelect={(item) =>
+          setProvinceCodes((current) =>
+            current.includes(item.code) ? current : [...current, item.code],
+          )
+        }
       />
       <DatePickerSheet
         visible={picking === 'start'}

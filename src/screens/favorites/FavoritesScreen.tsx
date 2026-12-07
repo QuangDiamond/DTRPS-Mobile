@@ -4,6 +4,7 @@ import { Alert, FlatList, Pressable, RefreshControl, ScrollView, View } from 're
 import { Text } from '../../ui/Typography';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { errorMessage } from '../../api/http';
+import { tripFlowApi, type TravelPlanResponse } from '../../api/tripFlowApi';
 import type { PlaceSummary } from '../../api/types';
 import { userApi } from '../../api/userApi';
 import { useAuth } from '../../auth/AuthProvider';
@@ -11,11 +12,13 @@ import { useFavorites } from '../../auth/FavoritesProvider';
 import { LoginRequired } from '../../components/LoginRequired';
 import { useRootNav } from '../../navigation/hooks';
 import { colors, shadow } from '../../theme';
-import { Chip, Cover } from '../../ui/Bits';
+import { Chip, Cover, Sheet } from '../../ui/Bits';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
-import { EmptyState, ErrorState, Loading } from '../../ui/States';
+import { EmptyState, ErrorState, Loading, Notice } from '../../ui/States';
 import { FadeInView, PlaceCardSkeleton } from '../../ui/Motion';
+import { formatDate } from '../../utils/format';
+import { canEditPlan } from '../../utils/planStatus';
 
 const PAGE_SIZE = 12;
 type SortMode = 'recent' | 'name';
@@ -34,21 +37,40 @@ const SORT_OPTIONS: { id: SortMode; label: string }[] = [
 
 function FavoriteCard({
   place,
+  selected,
+  onToggleSelect,
   onOpen,
   onRemove,
 }: {
   place: PlaceSummary;
+  selected: boolean;
+  onToggleSelect: () => void;
   onOpen: () => void;
   onRemove: () => void;
 }) {
   return (
-    <View style={shadow.card} className="overflow-hidden rounded-[22px] bg-white">
+    <View
+      style={[
+        shadow.card,
+        selected ? { borderWidth: 2, borderColor: colors.primary } : undefined,
+      ]}
+      className="overflow-hidden rounded-[22px] bg-white"
+    >
       <Pressable onPress={onOpen}>
         <Cover uri={place.coverUrl} height={165} icon="image" />
         <View className="absolute bottom-3 left-3 flex-row items-center gap-1 rounded-full bg-black/50 px-2.5 py-1">
           <Icon name="location-on" size={13} color="#FFFFFF" />
           <Text className="text-[10.5px] font-bold text-white">{place.province?.name ?? '—'}</Text>
         </View>
+      </Pressable>
+      <Pressable
+        onPress={onToggleSelect}
+        accessibilityLabel={selected ? 'Bỏ chọn địa điểm' : 'Chọn địa điểm để thêm vào chuyến đi'}
+        className={`absolute left-3 top-3 h-9 w-9 items-center justify-center rounded-full border-2 ${
+          selected ? 'border-[#0891B2] bg-[#0891B2]' : 'border-white/90 bg-black/35'
+        }`}
+      >
+        {selected ? <Icon name="check" size={18} color="#FFFFFF" /> : null}
       </Pressable>
       <Pressable
         onPress={onRemove}
@@ -109,6 +131,82 @@ export default function FavoritesScreen() {
   const [sort, setSort] = useState<SortMode>('recent');
   const [retry, setRetry] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(() => new Set());
+  const [pickingTrip, setPickingTrip] = useState(false);
+  const [editablePlans, setEditablePlans] = useState<TravelPlanResponse[]>([]);
+  const [loadingPlans, setLoadingPlans] = useState(false);
+  const [addingToTrip, setAddingToTrip] = useState(false);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  const toggleSelect = (placeId: number) => {
+    setActionNotice(null);
+    setSelectedIds((current) => {
+      const next = new Set(current);
+      if (next.has(placeId)) next.delete(placeId);
+      else next.add(placeId);
+      return next;
+    });
+  };
+
+  const openTripPicker = () => {
+    setPickingTrip(true);
+    setLoadingPlans(true);
+    tripFlowApi
+      .plans()
+      .then((items) => setEditablePlans(items.filter(canEditPlan)))
+      .catch(() => setEditablePlans([]))
+      .finally(() => setLoadingPlans(false));
+  };
+
+  const addSelectedToPlan = async (plan: TravelPlanResponse) => {
+    if (addingToTrip) return;
+    const selectedPlaces = places.filter((item) => selectedIds.has(item.id));
+    const planCodes = new Set(plan.recommendationOptions?.provinceCodes ?? []);
+    const matching = selectedPlaces.filter((item) => {
+      if (planCodes.size > 0 && item.province?.code) return planCodes.has(item.province.code);
+      return !item.province?.name || item.province.name === plan.destination;
+    });
+    const mismatched = selectedPlaces.filter((item) => !matching.includes(item));
+
+    if (matching.length === 0) {
+      setPickingTrip(false);
+      setActionNotice(
+        `Không địa điểm nào thuộc ${plan.destination} (điểm đến của "${plan.title}") nên không thêm được. Hãy chọn chuyến đi khác hoặc địa điểm khác.`,
+      );
+      return;
+    }
+
+    setAddingToTrip(true);
+    try {
+      const results = await Promise.allSettled(
+        matching.map((item) => tripFlowApi.addPlace(plan.planId, item.id)),
+      );
+      const failed = results.filter((item) => item.status === 'rejected').length;
+      setPickingTrip(false);
+      setSelectedIds(new Set());
+      const baseMsg =
+        failed === 0
+          ? `Đã thêm ${matching.length} địa điểm vào chuyến đi.`
+          : `Đã thêm ${matching.length - failed}/${matching.length} địa điểm phù hợp.`;
+      const skipMsg =
+        mismatched.length > 0
+          ? ` Đã bỏ qua ${mismatched.length} địa điểm không thuộc ${plan.destination}.`
+          : '';
+      navigation.navigate('SelectedPlaces', { planId: plan.planId, notice: `${baseMsg}${skipMsg}` });
+    } finally {
+      setAddingToTrip(false);
+    }
+  };
+
+  const createTripFromSelected = () => {
+    const selectedPlaces = places.filter((item) => selectedIds.has(item.id));
+    const favoritePlaceIds = selectedPlaces.map((item) => item.id);
+    const favoriteProvinceCodes = [
+      ...new Set(selectedPlaces.map((item) => item.province?.code).filter((c): c is string => Boolean(c))),
+    ];
+    setSelectedIds(new Set());
+    navigation.navigate('PlanTrip', { favoritePlaceIds, favoriteProvinceCodes });
+  };
 
   // Mỗi lần mở tab (hoặc đổi bộ lọc) tải lại trang đầu từ Backend
   useFocusEffect(
@@ -179,7 +277,11 @@ export default function FavoritesScreen() {
       <FlatList
         data={loading || loadError ? [] : places}
         keyExtractor={(item) => String(item.id)}
-        contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 14 }}
+        contentContainerStyle={{
+          padding: 16,
+          paddingBottom: selectedIds.size > 0 ? 128 : 32,
+          gap: 14,
+        }}
         /* Hiệu ứng kéo xuống làm mới (Pull-to-Refresh) danh sách yêu thích */
         refreshControl={
           <RefreshControl
@@ -201,6 +303,15 @@ export default function FavoritesScreen() {
                 ({total} điểm đã lưu)
               </Text>
             </View>
+            <Text className="mt-1 text-[12px] text-[#72818C]">
+              Bấm vào ô tròn trên mỗi địa điểm để chọn, rồi thêm vào chuyến đi hoặc tạo chuyến đi
+              mới từ đây.
+            </Text>
+            {actionNotice ? (
+              <View className="mt-2.5">
+                <Notice tone="warning">{actionNotice}</Notice>
+              </View>
+            ) : null}
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -236,6 +347,8 @@ export default function FavoritesScreen() {
           <FadeInView delay={Math.min(index, 5) * 45} offset={10} duration={240}>
             <FavoriteCard
               place={item}
+              selected={selectedIds.has(item.id)}
+              onToggleSelect={() => toggleSelect(item.id)}
               onOpen={() => navigation.navigate('PlaceDetail', { placeId: item.id })}
               onRemove={() => remove(item)}
             />
@@ -273,6 +386,73 @@ export default function FavoritesScreen() {
         }
         ListFooterComponent={loadingMore ? <Loading label="Đang tải thêm…" /> : null}
       />
+
+      {selectedIds.size > 0 ? (
+        <View
+          style={shadow.card}
+          className="absolute bottom-3 left-3 right-3 rounded-2xl border border-[#BAE6FD] bg-white p-3"
+        >
+          <View className="mb-2 flex-row items-center justify-between">
+            <Text className="text-[12.5px] font-extrabold text-[#13364A]">
+              Đã chọn {selectedIds.size} địa điểm
+            </Text>
+            <Pressable onPress={() => setSelectedIds(new Set())} hitSlop={6}>
+              <Text className="text-[12px] font-bold text-[#0891B2]">Bỏ chọn</Text>
+            </Pressable>
+          </View>
+          <View className="flex-row gap-2">
+            <View className="flex-1">
+              <Button
+                title="Thêm vào chuyến đi có sẵn"
+                variant="secondary"
+                size="sm"
+                onPress={openTripPicker}
+              />
+            </View>
+            <View className="flex-1">
+              <Button title="Tạo kế hoạch mới" size="sm" onPress={createTripFromSelected} />
+            </View>
+          </View>
+        </View>
+      ) : null}
+
+      <Sheet
+        visible={pickingTrip}
+        onClose={() => setPickingTrip(false)}
+        title="Thêm vào chuyến đi nào?"
+      >
+        {loadingPlans ? (
+          <Loading />
+        ) : editablePlans.length === 0 ? (
+          <Text className="py-4 text-center text-[13px] text-[#72818C]">
+            Bạn chưa có chuyến đi nào còn sửa được (Bản nháp/Đã lên kế hoạch).
+          </Text>
+        ) : (
+          <View className="gap-2">
+            {editablePlans.map((plan) => (
+              <Pressable
+                key={plan.planId}
+                disabled={addingToTrip}
+                onPress={() => void addSelectedToPlan(plan)}
+                className="flex-row items-center gap-3 rounded-2xl border border-[#E3E7F0] bg-[#F8FCFD] p-3"
+              >
+                <View className="h-10 w-10 items-center justify-center rounded-xl bg-[#ECFEFF]">
+                  <Icon name="luggage" size={20} color={colors.primaryStrong} />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text numberOfLines={1} className="text-[14px] font-extrabold text-[#13364A]">
+                    {plan.title}
+                  </Text>
+                  <Text numberOfLines={1} className="text-[12px] text-[#72818C]">
+                    {plan.destination} · {formatDate(plan.startDate)}
+                  </Text>
+                </View>
+                <Icon name="chevron-right" size={20} color={colors.muted} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+      </Sheet>
     </SafeAreaView>
   );
 }

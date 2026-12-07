@@ -192,18 +192,30 @@ function DayCard({
                       <Icon name="directions-car" size={15} color={colors.primary} />
                       <Text className="text-[11px] text-[#61757A]">
                         Di chuyển ước tính · {activity.travelTimeMinutes} phút
+                        {activity.travelDistanceMeters != null && activity.travelDistanceMeters > 0
+                          ? ` · ${(activity.travelDistanceMeters / 1000).toFixed(1)} km`
+                          : ''}
                         {activity.transportModeName ? ` · ${activity.transportModeName}` : ''}
                       </Text>
                     </View>
                   ) : null}
                   <View className="rounded-2xl border border-[#E5EDED] bg-[#FCFDFD] p-3">
                     <View className="flex-row items-center justify-between">
-                      <View className="flex-row items-center gap-1 rounded-lg bg-[#E8F4F6] px-2 py-1">
-                        <Icon name="schedule" size={14} color={colors.primaryStrong} />
-                        <Text className="text-[11.5px] font-bold text-[#0E7490]">
-                          {formatTime(activity.startTime)} – {formatTime(activity.endTime)}
-                        </Text>
-                      </View>
+                      {activity.startTime && activity.endTime ? (
+                        <View className="flex-row items-center gap-1 rounded-lg bg-[#E8F4F6] px-2 py-1">
+                          <Icon name="schedule" size={14} color={colors.primaryStrong} />
+                          <Text className="text-[11.5px] font-bold text-[#0E7490]">
+                            {formatTime(activity.startTime)} – {formatTime(activity.endTime)}
+                          </Text>
+                        </View>
+                      ) : (
+                        <View className="flex-row items-center gap-1 rounded-lg bg-[#FEF3C7] px-2 py-1">
+                          <Icon name="warning-amber" size={14} color="#B45309" />
+                          <Text className="text-[11.5px] font-bold text-[#B45309]">
+                            Chưa có khung giờ phù hợp
+                          </Text>
+                        </View>
+                      )}
                       <Text className="text-[11.5px] font-bold text-[#163142]">
                         {money(activity.estimatedCost, currency)}
                       </Text>
@@ -236,7 +248,13 @@ function DayCard({
                       </View>
                     </View>
                     {activity.notes ? (
-                      <Text className="mt-2 rounded-lg bg-[#F0F5F5] p-2.5 text-[11.5px] leading-[17px] text-[#506775]">
+                      <Text
+                        className={`mt-2 rounded-lg p-2.5 text-[11.5px] leading-[17px] ${
+                          activity.notes.includes('[Cảnh báo lịch trình]')
+                            ? 'border border-[#FDE68A] bg-[#FFFBEB] text-[#92400E]'
+                            : 'bg-[#F0F5F5] text-[#506775]'
+                        }`}
+                      >
                         {activity.notes}
                       </Text>
                     ) : null}

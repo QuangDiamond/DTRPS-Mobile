@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text, TextInput } from '../ui/Typography';
+import type { TripRecommendationOptions, TripTransport } from '../api/tripFlowApi';
 import type { ReferenceItem } from '../api/types';
 import { PACE_OPTIONS, type PaceId } from '../data/planTrip';
 import { colors, shadow } from '../theme';
-import { Sheet } from '../ui/Bits';
+import { Chip, Sheet } from '../ui/Bits';
 import { Icon, type IconName } from '../ui/Icon';
 import { fold, formatNumber } from '../utils/format';
 
@@ -233,5 +234,205 @@ export function PacePicker({ value, onChange }: { value: PaceId; onChange: (valu
         );
       })}
     </View>
+  );
+}
+
+const TRANSPORT_OPTIONS: { id: TripTransport; label: string; icon: IconName }[] = [
+  { id: 'car', label: 'Ô tô', icon: 'directions-car' },
+  { id: 'motorbike', label: 'Xe máy', icon: 'two-wheeler' },
+  { id: 'walk', label: 'Đi bộ', icon: 'directions-walk' },
+];
+
+const DINING_OPTIONS: { id: TripRecommendationOptions['dining']; label: string }[] = [
+  { id: 'ANY', label: 'Mọi phong cách' },
+  { id: 'VEGETARIAN', label: 'Ăn chay' },
+];
+
+const PRIORITY_OPTIONS: { id: TripRecommendationOptions['priority']; label: string }[] = [
+  { id: 'DEFAULT', label: 'Mặc định' },
+  { id: 'PLACE', label: 'Ưu tiên độ phù hợp của địa điểm' },
+  { id: 'BUDGET', label: 'Ưu tiên chi phí phù hợp ngân sách' },
+];
+
+/** Chọn nhiều tỉnh/thành dạng chip + nút mở ProvinceSheet (giống Web) */
+export function MultiProvincePicker({
+  provinces,
+  selectedCodes,
+  disabled,
+  placeholder,
+  onRemove,
+  onAddPress,
+}: {
+  provinces: ReferenceItem[];
+  selectedCodes: string[];
+  disabled?: boolean;
+  placeholder: string;
+  onRemove: (code: string) => void;
+  onAddPress: () => void;
+}) {
+  const selectedItems = selectedCodes.flatMap((code) => provinces.filter((item) => item.code === code));
+  return (
+    <View>
+      {selectedItems.length > 0 ? (
+        <View className="mb-2.5 flex-row flex-wrap gap-2">
+          {selectedItems.map((item) => (
+            <View
+              key={item.code}
+              className="flex-row items-center gap-1.5 rounded-full border border-[#BAE6FD] bg-[#ECFEFF] px-3 py-1.5"
+            >
+              <Icon name="location-on" size={14} color={colors.primaryStrong} />
+              <Text className="text-[12.5px] font-bold text-[#0E7490]">{item.name}</Text>
+              {!disabled ? (
+                <Pressable
+                  onPress={() => onRemove(item.code)}
+                  hitSlop={6}
+                  accessibilityLabel={`Bỏ ${item.name}`}
+                >
+                  <Icon name="close" size={14} color={colors.primaryStrong} />
+                </Pressable>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      ) : null}
+      <SelectBox
+        icon="add-location-alt"
+        value={null}
+        placeholder={selectedItems.length > 0 ? 'Thêm tỉnh/thành' : placeholder}
+        disabled={disabled || provinces.length === 0}
+        onPress={onAddPress}
+      />
+    </View>
+  );
+}
+
+/** Khối tùy chọn gợi ý: Phương tiện, Ăn uống, Nghỉ ngơi, Ưu tiên gợi ý (giống Web) */
+export function RecommendationOptionsSections({
+  transports,
+  onChangeTransports,
+  dining,
+  onChangeDining,
+  diningSubtitle,
+  lodgingTypes,
+  lodgingCodes,
+  onChangeLodgingCodes,
+  priority,
+  onChangePriority,
+}: {
+  transports: TripTransport[];
+  onChangeTransports: (next: TripTransport[]) => void;
+  dining: TripRecommendationOptions['dining'];
+  onChangeDining: (next: TripRecommendationOptions['dining']) => void;
+  diningSubtitle: string;
+  lodgingTypes: ReferenceItem[];
+  lodgingCodes: string[];
+  onChangeLodgingCodes: (next: string[]) => void;
+  priority: TripRecommendationOptions['priority'];
+  onChangePriority: (next: TripRecommendationOptions['priority']) => void;
+}) {
+  const toggleTransport = (id: TripTransport) => {
+    const next = transports.includes(id)
+      ? transports.filter((item) => item !== id)
+      : [...transports, id];
+    onChangeTransports(next);
+  };
+
+  const toggleLodging = (code: string) => {
+    const next = lodgingCodes.includes(code)
+      ? lodgingCodes.filter((item) => item !== code)
+      : [...lodgingCodes, code];
+    onChangeLodgingCodes(next);
+  };
+
+  return (
+    <>
+      <SectionCard icon="directions-car" title="Phương tiện" subtitle="Có thể chọn nhiều phương tiện">
+        <View className="flex-row flex-wrap gap-2">
+          {TRANSPORT_OPTIONS.map((item) => {
+            const active = transports.includes(item.id);
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => toggleTransport(item.id)}
+                style={{
+                  borderColor: active ? colors.primary : colors.line,
+                  backgroundColor: active ? colors.primarySoft : '#FFFFFF',
+                }}
+                className="flex-row items-center gap-1.5 rounded-full border px-3.5 py-2"
+              >
+                <Icon name={item.icon} size={16} color={active ? colors.primaryStrong : colors.muted} />
+                <Text
+                  className={`text-[12.5px] font-bold ${active ? 'text-[#0E7490]' : 'text-[#13364A]'}`}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </SectionCard>
+
+      <SectionCard icon="restaurant" title="Ăn uống" subtitle={diningSubtitle}>
+        <View className="flex-row flex-wrap gap-2">
+          {DINING_OPTIONS.map((item) => (
+            <Chip
+              key={item.id}
+              label={item.label}
+              selected={dining === item.id}
+              onPress={() => onChangeDining(item.id)}
+            />
+          ))}
+        </View>
+      </SectionCard>
+
+      {lodgingTypes.length > 0 ? (
+        <SectionCard
+          icon="hotel"
+          title="Nghỉ ngơi"
+          subtitle="Chọn loại lưu trú hoặc để trống để xem tất cả"
+        >
+          <View className="flex-row flex-wrap gap-2">
+            {lodgingTypes.map((item) => (
+              <Chip
+                key={item.code}
+                label={item.name}
+                selected={lodgingCodes.includes(item.code)}
+                onPress={() => toggleLodging(item.code)}
+              />
+            ))}
+          </View>
+        </SectionCard>
+      ) : null}
+
+      <SectionCard
+        icon="tune"
+        title="Ưu tiên gợi ý"
+        subtitle="Chọn tiêu chí dùng để xếp hạng địa điểm"
+      >
+        <View className="gap-2">
+          {PRIORITY_OPTIONS.map((item) => {
+            const active = priority === item.id;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => onChangePriority(item.id)}
+                style={{
+                  borderColor: active ? colors.primary : colors.line,
+                  backgroundColor: active ? colors.primarySoft : '#FFFFFF',
+                }}
+                className="flex-row items-center gap-2.5 rounded-2xl border px-3.5 py-2.5"
+              >
+                <Icon
+                  name={active ? 'radio-button-checked' : 'radio-button-unchecked'}
+                  size={19}
+                  color={active ? colors.primary : '#A5B6BE'}
+                />
+                <Text className="flex-1 text-[13px] font-bold text-[#13364A]">{item.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </SectionCard>
+    </>
   );
 }

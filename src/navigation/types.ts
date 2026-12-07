@@ -30,12 +30,12 @@ export type RootStackParamList = {
   Notifications: undefined;
 
   // Luồng lập kế hoạch (6 bước như web)
-  PlanTrip: undefined;
+  PlanTrip: { favoritePlaceIds?: number[]; favoriteProvinceCodes?: string[] } | undefined;
   EditPlan: { planId: number };
   GeneratingTrip: { planId: number };
   Suggestions: { planId: number; recommendation?: AiRecommendationResponse };
   SuggestionDetail: { planId: number; placeId: number };
-  SelectedPlaces: { planId: number };
+  SelectedPlaces: { planId: number; notice?: string };
 
   // Lịch trình
   Itinerary: { planId: number; warnings?: string[] };

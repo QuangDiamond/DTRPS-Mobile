@@ -21,6 +21,13 @@ const placeCost = (place: TripPlace) =>
       ? 'Miễn phí'
       : formatMoney(place.estimatedCost, place.currency ?? 'VND');
 
+function transportLabel(suggestion: TripPlace['transportSuggestion']): string | null {
+  if (suggestion === 'CAR') return 'Ô tô';
+  if (suggestion === 'MOTORBIKE') return 'Xe máy';
+  if (suggestion === 'BOTH') return 'Ô tô / Xe máy';
+  return null;
+}
+
 function InfoChip({ icon, title }: { icon: IconName; title: string }) {
   return (
     <View className="flex-row items-center gap-1.5 rounded-full bg-[#EEF5F7] px-3 py-2">
@@ -38,7 +45,7 @@ export default function SelectedPlacesScreen({
   navigation,
   route,
 }: RootScreenProps<'SelectedPlaces'>) {
-  const { planId } = route.params;
+  const { planId, notice: routeNotice } = route.params;
   const [plan, setPlan] = useState<TravelPlanResponse | null>(null);
   const [places, setPlaces] = useState<TripPlace[]>([]);
   const [loading, setLoading] = useState(true);
@@ -164,7 +171,7 @@ export default function SelectedPlacesScreen({
             </View>
             <View className="flex-[1.4]">
               <Button
-                title={generating ? 'Đang tạo lịch trình...' : 'Tự động tạo lịch trình'}
+                title={generating ? 'Đang tối ưu lịch trình...' : 'Tự động tạo lịch trình'}
                 icon="auto-awesome"
                 loading={generating}
                 disabled={deletingPlaceId !== null}
@@ -189,6 +196,8 @@ export default function SelectedPlacesScreen({
           <InfoChip icon="group" title={`${plan.groupSize} người`} />
         </View>
       </View>
+
+      {routeNotice ? <Notice tone="info">{routeNotice}</Notice> : null}
 
       {actionError ? <Notice tone="danger">{actionError}</Notice> : null}
 
@@ -227,12 +236,19 @@ export default function SelectedPlacesScreen({
                 </Pressable>
                 <View className="min-w-0 flex-1 py-0.5">
                   <View className="flex-row items-start gap-2">
-                    <Text
-                      numberOfLines={2}
-                      className="flex-1 text-[14px] font-extrabold text-[#13364A]"
-                    >
-                      {place.name}
-                    </Text>
+                      <Text
+                        numberOfLines={2}
+                        className="flex-1 text-[14px] font-extrabold text-[#13364A]"
+                      >
+                        {place.name}
+                      </Text>
+                      {transportLabel(place.transportSuggestion) ? (
+                        <View className="rounded-full bg-[#ECFEFF] px-2 py-0.5">
+                          <Text className="text-[10px] font-bold text-[#0E7490]">
+                            {transportLabel(place.transportSuggestion)}
+                          </Text>
+                        </View>
+                      ) : null}
                     <Pressable
                       onPress={() => removePlace(place)}
                       disabled={deletingPlaceId !== null}

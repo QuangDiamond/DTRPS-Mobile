@@ -453,6 +453,510 @@ const EXACT_VI_TO_EN: Record<string, string> = {
   'Thiết bị chưa xác định được vị trí GPS. Đang thử lại...':
     'Device could not determine GPS location. Retrying...',
   'Đang dùng vị trí bạn chọn trên bản đồ': 'Using your picked location on the map',
+
+  // Tổng quan & Chi tiết lịch trình, Sửa hoạt động, Địa điểm đã chọn (ItineraryOverviewScreen, ItineraryDayScreen, EditActivitySheet, AddActivitySheet, SelectedPlacesScreen)
+  'Chưa ước tính': 'Not estimated',
+  'Chưa có ước tính': 'Not estimated',
+  'Vượt ngân sách dự kiến': 'Over estimated budget',
+  'Còn lại so với ngân sách': 'Remaining budget',
+  'Đổi giờ': 'Change time',
+  'Thay địa điểm': 'Replace place',
+  'Hoán đổi': 'Swap',
+  'Lịch trình của bạn': 'Your itinerary',
+  'Chưa tìm thấy lịch trình đã tạo': 'No generated itinerary found',
+  'Không thể tải lịch trình': 'Could not load itinerary',
+  'Kế hoạch này chưa có lịch trình đang dùng. Hãy kiểm tra địa điểm đã chọn và tạo lịch trình.':
+    'This plan has no active itinerary yet. Check selected places and generate an itinerary.',
+  'Thử tải lại': 'Retry',
+  'Xem địa điểm đã chọn': 'View selected places',
+  'Đóng cảnh báo': 'Dismiss warning',
+  'Thời lượng': 'Duration',
+  'Hoạt động': 'Activities',
+  'Chi phí dự kiến': 'Estimated cost',
+  'Ngân sách': 'Budget',
+  'Tùy chỉnh từng điểm dừng theo cách của bạn.': 'Customize each stop your way.',
+  'Theo dõi các điểm dừng trong hành trình.': 'Track the stops along your journey.',
+  'Bạn có thể đổi giờ, thay địa điểm hoặc hoán đổi các hoạt động trước khi khởi hành.':
+    'You can change times, replace places, or swap activities before departure.',
+  'Chỉnh sửa chỉ khả dụng trước khi chuyến đi bắt đầu.':
+    'Editing is only available before the trip starts.',
+  'Bạn': 'You',
+  'Đánh giá chuyến đi': 'Rate this trip',
+  'Ngân sách chuyến đi': 'Trip budget',
+  'Tổng chi phí dự kiến': 'Total estimated cost',
+  'Ngân sách kế hoạch': 'Planned budget',
+  'Chi phí chỉ là ước tính; có thể chưa bao gồm lưu trú, ăn uống, đi lại và các dịch vụ chưa có giá.':
+    'Costs are estimates only; lodging, dining, transport, and unpriced services may not be included.',
+  'Ngày': 'Day',
+  'Chi phí': 'Cost',
+  'Chưa có hoạt động': 'No activities',
+  'Ngày này chưa được sắp xếp địa điểm.': 'No places scheduled for this day yet.',
+  'Lịch trình đã được tạo, nhưng có vài điểm cần lưu ý':
+    'Itinerary created, with a few notes to review',
+  'HÀNH TRÌNH CỦA BẠN': 'YOUR ITINERARY',
+  'Lịch trình từng ngày': 'Daily schedule',
+  'Đã chọn': 'Selected',
+  'Đã lưu thay đổi lịch trình.': 'Itinerary changes saved.',
+  'Lịch trình chưa có ngày hoặc hoạt động nào.': 'This itinerary has no days or activities yet.',
+  'Đánh giá của bạn': 'Your review',
+  'Chưa cập nhật địa chỉ': 'Address not updated',
+  'Đã tham quan': 'Visited',
+  'Đã bỏ qua': 'Skipped',
+  'Không tìm thấy lịch trình đang hoạt động của kế hoạch này.':
+    'No active itinerary found for this plan.',
+  'Chia sẻ lịch trình ngày': 'Share day itinerary',
+  'Ngày này không thuộc lịch trình đang hoạt động.':
+    'This day does not belong to the active itinerary.',
+  'Xem tất cả các ngày': 'View all days',
+  'Đang bắt đầu ngày...': 'Starting day...',
+  'Tiếp tục chỉ đường': 'Continue navigation',
+  'Ngày trước': 'Previous day',
+  'Ngày tiếp theo': 'Next day',
+  'Về tổng quan': 'Back to overview',
+  'Ngày tham quan đã hoàn thành': 'Day completed',
+  'Các hoạt động trong ngày': "Today's activities",
+  'Ngày này chưa có hoạt động được sắp xếp.': 'No activities scheduled for this day yet.',
+  'Giờ tham quan, thời gian di chuyển và chi phí do Backend ước tính. Lịch trình được sắp bằng thuật toán, không phải AI.':
+    'Visit times, travel durations, and costs are estimated and arranged by our scheduling algorithm.',
+  'Chưa có giá tham khảo': 'No reference price yet',
+  'Bỏ địa điểm đã chọn': 'Remove selected place',
+  'Bỏ địa điểm': 'Remove place',
+  'Vui lòng chọn ít nhất một địa điểm để tạo lịch trình.':
+    'Please select at least one place to generate an itinerary.',
+  'Lịch trình được tự động sắp xếp từ các địa điểm Traveller đã chọn.':
+    'Itinerary automatically arranged from your selected places.',
+  'Không tải được kế hoạch.': 'Could not load plan.',
+  'Đang tạo lịch trình...': 'Generating itinerary...',
+  'Tự động tạo lịch trình': 'Auto-generate itinerary',
+  'Chưa có địa điểm nào': 'No places selected yet',
+  'Hãy chọn ít nhất một địa điểm trước khi tạo lịch trình.':
+    'Please select at least one place before generating an itinerary.',
+  'Chọn địa điểm': 'Select places',
+  'Cộng các giá tham khảo đã có': 'Sum of available reference prices',
+  'Chỉ những địa điểm đã chọn mới được đưa vào lịch trình. Backend sẽ xếp theo ngày, giờ mở cửa, khoảng cách ước lượng và nhịp độ; không dùng AI để xếp lịch.':
+    'Only selected places are included, scheduled by day, opening hours, estimated distance, and pace.',
+  'Không xác định được mã tỉnh/thành của chuyến đi.': 'Could not determine trip province code.',
+  'Hãy chọn hoạt động cần hoán đổi.': 'Please choose an activity to swap.',
+  'Hãy chọn địa điểm thay thế.': 'Please choose a replacement place.',
+  'Giờ kết thúc phải sau giờ bắt đầu (định dạng HH:mm).':
+    'End time must be after start time (HH:mm format).',
+  'Chỉnh sửa hoạt động': 'Edit activity',
+  'Đang lưu...': 'Saving...',
+  'Bắt đầu': 'Start',
+  'Không có địa điểm phù hợp chưa nằm trong lịch trình.':
+    'No available places outside the itinerary.',
+  'Không có hoạt động nào khác để hoán đổi.': 'No other activities to swap.',
+  'Thay đổi được kiểm tra trước khi lưu. Chi phí và thời gian di chuyển sẽ được cập nhật theo dữ liệu hiện có.':
+    'Changes are validated before saving. Costs and travel times will update with available data.',
+  'Vui lòng chọn một địa điểm để thêm vào ngày.': 'Please select a place to add to the day.',
+  'Giờ phải theo định dạng HH:mm (vd. 09:30).': 'Time must be in HH:mm format (e.g., 09:30).',
+  'Giờ kết thúc phải sau giờ bắt đầu.': 'End time must be after start time.',
+
+  // Lập & Sửa kế hoạch, Gợi ý & Tạo chuyến đi (PlanTripScreen, EditPlanScreen, PlanForm, GeneratingTripScreen, SuggestedPlacesScreen, SuggestionDetailScreen)
+  'Hãy chọn điểm đến.': 'Please select a destination.',
+  'Ngày bắt đầu không thể ở trong quá khứ.': 'Start date cannot be in the past.',
+  'Ngân sách phải lớn hơn 0 và không vượt quá 1 tỷ đồng.':
+    'Budget must be greater than 0 and not exceed 1 billion VND.',
+  'Không tải được danh mục trải nghiệm.': 'Could not load experience categories.',
+  'Gợi ý địa điểm với AI': 'AI place recommendations',
+  'Điểm đến mơ ước': 'Dream destination',
+  'Chọn tỉnh/thành du lịch': 'Choose destination province/city',
+  'Không tải được danh sách tỉnh/thành': 'Could not load provinces/cities',
+  'Chọn tỉnh/thành': 'Select province/city',
+  'Thời gian chuyến đi': 'Trip duration',
+  'Chọn ngày bắt đầu và số ngày': 'Pick start date and number of days',
+  'số ngày': 'days',
+  'ngày': 'days',
+  'Bạn đồng hành': 'Travel companions',
+  'Số lượng và kiểu nhóm du lịch': 'Group size and travel style',
+  'số người': 'people',
+  'Ngân sách dự kiến': 'Estimated budget',
+  'Tổng ngân sách cho cả chuyến đi': 'Total budget for the entire trip',
+  'Cá nhân hóa chuyến đi của bạn': 'Personalize your trip',
+  'Dựa trên sở thích bạn đã thiết lập — dùng cho mọi chuyến đi mới.':
+    'Based on your saved preferences — applied to every new trip.',
+  'Đang tải sở thích…': 'Loading preferences...',
+  'Bạn chưa thiết lập sở thích. Thiết lập để AI gợi ý đúng gu hơn.':
+    "You haven't set preferences yet. Set them up for better AI recommendations.",
+  'Nhịp độ chuyến đi': 'Trip pace',
+  'Tần suất và mật độ hoạt động': 'Activity frequency and density',
+  'Ngày bắt đầu': 'Start date',
+  'Tạo lịch trình du lịch cá nhân hóa': 'Create personalized travel itinerary',
+  'Chọn điểm đến, ngân sách và sở thích để bắt đầu hành trình.':
+    'Choose destination, budget, and preferences to start planning.',
+  'Số ngày': 'Days',
+  'Chỉnh sửa sở thích': 'Edit preferences',
+  'Hãy nhập tên kế hoạch.': 'Please enter a plan name.',
+  'Tên kế hoạch tối đa 255 ký tự.': 'Plan name can be at most 255 characters.',
+  'Hãy chọn ngày đi và ngày về.': 'Please select start and end dates.',
+  'Ngày về phải bằng hoặc sau ngày đi.': 'End date must be on or after start date.',
+  'Ngân sách phải là số không âm.': 'Budget must be a non-negative number.',
+  'Hãy chọn tối đa 50 loại hình trải nghiệm.': 'Please select at most 50 experience types.',
+  'Lưu kế hoạch': 'Save plan',
+  'Thông tin chung': 'General info',
+  'Tên và mô tả kế hoạch': 'Plan name and description',
+  'Tên kế hoạch': 'Plan name',
+  'Mô tả': 'Description',
+  'Điểm đến & thời gian': 'Destination & dates',
+  'Số người & ngân sách': 'Group size & budget',
+  'Ngân sách cho cả nhóm': 'Budget for the whole group',
+  'Loại hình trải nghiệm': 'Experience categories',
+  'Dùng để gợi ý địa điểm cho chuyến đi': 'Used to suggest places for the trip',
+  'Ngày đi': 'Start date',
+  'Ngày về': 'End date',
+  'Chỉ sửa được kế hoạch ở trạng thái Bản nháp hoặc Đã lên kế hoạch.':
+    'Only plans in Draft or Planned status can be edited.',
+  'Kế hoạch đã có lịch trình nên không đổi được điểm đến, ngày đi và ngày về. Các thông tin khác vẫn sửa được.':
+    'This plan already has an itinerary, so destination and dates cannot be changed. Other details can still be edited.',
+  'Bỏ chọn': 'Deselect',
+  'Hiện chưa có danh mục trải nghiệm.': 'No experience categories available yet.',
+  'Chọn điểm đến': 'Select destination',
+  'Tìm tỉnh/thành': 'Search province/city',
+  'Nhập ngân sách': 'Enter budget',
+  'Không có tỉnh/thành phù hợp.': 'No matching province/city.',
+  'Tổng ngân sách cho cả chuyến đi · tối đa 1 tỷ': 'Total budget for the trip · up to 1B VND',
+  'Đang xác nhận kế hoạch chuyến đi': 'Confirming trip plan',
+  'Đã xác nhận kế hoạch được lưu': 'Trip plan confirmed',
+  'Đang đọc sở thích trải nghiệm của bạn': 'Reading your travel preferences',
+  'Đã tải sở thích trải nghiệm': 'Travel preferences loaded',
+  'SmartTravel đang tìm và xếp hạng địa điểm phù hợp':
+    'SmartTravel is finding and ranking matching places',
+  'SmartTravel đã xếp hạng các địa điểm': 'SmartTravel has ranked the places',
+  'Đang chuẩn bị màn hình lựa chọn địa điểm': 'Preparing place selection screen',
+  'Sẵn sàng để bạn chọn địa điểm': 'Ready for you to select places',
+  'Quay lại trang chuyến đi?': 'Return to trips page?',
+  'Kế hoạch đã được lưu. Quay lại sẽ không xóa kế hoạch này.':
+    'Your plan is saved. Going back will not delete it.',
+  'Chưa thể chuẩn bị danh sách địa điểm': 'Could not prepare place list',
+  'Địa điểm cho chuyến đi đã sẵn sàng!': 'Places for your trip are ready!',
+  'Đang chuẩn bị hành trình hoàn hảo...': 'Preparing your ideal journey...',
+  'Đang xác nhận thông tin chuyến đi đã lưu trên hệ thống.':
+    'Verifying your saved trip details.',
+  'Đang chuẩn bị...': 'Preparing...',
+  'Quay lại chuyến đi': 'Back to trips',
+  'Hành trình cá nhân hóa': 'Personalized journey',
+  'Đang tổng hợp thông tin địa điểm': 'Gathering place details',
+  'Địa điểm du lịch': 'Travel destination',
+  'Gợi ý': 'Suggestions',
+  'Đã chọn · Bỏ chọn': 'Selected · Deselect',
+  'Thêm vào kế hoạch': 'Add to plan',
+  'Chưa có đánh giá': 'No reviews yet',
+  'Địa điểm cho chuyến đi': 'Places for this trip',
+  'SmartTravel tạm thời không khả dụng; hệ thống dùng loại hình và ngân sách để xếp hạng.':
+    'AI ranking is temporarily unavailable; places are ranked by category and budget.',
+  'Địa điểm được xếp hạng theo mức độ phù hợp với sở thích, loại hình và ngân sách của bạn.':
+    'Places are ranked by your preferences, categories, and budget.',
+  'Ẩn bản đồ': 'Hide map',
+  'Chọn địa điểm để tiếp tục': 'Select places to continue',
+  'Chưa có địa điểm phù hợp': 'No matching places yet',
+  'SmartTravel chưa tìm thấy địa điểm khớp điểm đến và danh mục đã chọn. Bạn vẫn có thể mở danh sách địa điểm đã chọn ở nút bên trên.':
+    'No places matched your destination and categories. You can still view your selected places above.',
+  'Vì sao gợi ý?': 'Why recommended?',
+  'Địa điểm gợi ý cho chuyến đi': 'Recommended places for this trip',
+  'Địa điểm do doanh nghiệp đã được xác minh đăng ký. Không tính vào % phù hợp.':
+    'Listed by a verified partner. Not included in match score.',
+  'Ảnh': 'Photos',
+  'Liên hệ': 'Contact',
+  'Không tải được địa điểm.': 'Could not load place.',
+  'Đang cập nhật...': 'Updating...',
+  'Đã chọn · Bỏ khỏi kế hoạch': 'Selected · Remove from plan',
+  'Địa điểm này chưa có phần giới thiệu.': 'This place does not have a description yet.',
+  'Giá': 'Price',
+  'Đóng cửa': 'Closed',
+  'Địa chỉ': 'Address',
+  'Đang tải đánh giá…': 'Loading reviews...',
+  'Khách Smart Travel': 'SmartTravel Guest',
+  'Chưa có ảnh.': 'No photos yet.',
+  'Chưa có đánh giá nào.': 'No reviews yet.',
+
+  // Tài khoản, Auth, Đổi/Quên mật khẩu, Hồ sơ, Sở thích (Login, Register, ForgotPassword, ChangePassword, Welcome, EditProfile, Preferences)
+  'Tối thiểu 8 ký tự': 'At least 8 characters',
+  'Có ít nhất 1 chữ in hoa (A-Z)': 'At least 1 uppercase letter (A-Z)',
+  'Có ít nhất 1 chữ thường (a-z)': 'At least 1 lowercase letter (a-z)',
+  'Có ít nhất 1 số (0-9)': 'At least 1 number (0-9)',
+  'Khác mật khẩu hiện tại': 'Different from current password',
+  'Chưa nhập': 'Not entered',
+  'Yếu': 'Weak',
+  'Trung bình': 'Medium',
+  'Khá mạnh': 'Strong',
+  'Vui lòng nhập đầy đủ các trường mật khẩu.': 'Please fill in all password fields.',
+  'Mật khẩu mới phải khác mật khẩu hiện tại.':
+    'New password must be different from current password.',
+  'Mật khẩu xác nhận chưa trùng khớp.': 'Confirmation password does not match.',
+  'Về trang cá nhân': 'Back to profile',
+  'Mật khẩu hiện tại': 'Current password',
+  'Nhập mật khẩu hiện tại': 'Enter current password',
+  'Mật khẩu mới': 'New password',
+  'Tạo mật khẩu mới': 'Create new password',
+  'Xác nhận mật khẩu mới': 'Confirm new password',
+  'Nhập lại mật khẩu mới': 'Re-enter new password',
+  'Mật khẩu xác nhận chưa trùng khớp': 'Confirmation password does not match',
+  'Cập nhật mật khẩu': 'Update password',
+  'Đã đổi mật khẩu': 'Password changed',
+  'Bạn vẫn đang đăng nhập trên thiết bị này. Các thiết bị khác đã được đăng xuất — hãy dùng mật khẩu mới khi đăng nhập lại.':
+    'You remain signed in on this device. Other devices have been signed out — use your new password to sign back in.',
+  'Mật khẩu mới phải có tối thiểu 8 ký tự, bao gồm chữ hoa, chữ thường và số. Thêm ký tự đặc biệt để bảo vệ tài khoản tốt hơn.':
+    'New password must be at least 8 characters with uppercase, lowercase, and a number. Add a symbol for stronger security.',
+  'Thông tin': 'Details',
+  'Xác thực email': 'Verify email',
+  'Tạo tài khoản': 'Create account',
+  'Nhập họ tên và email — chúng tôi sẽ gửi mã xác thực 6 số.':
+    'Enter your full name and email — we will send a 6-digit verification code.',
+  'Nhập mã 6 số trong email vừa nhận để xác nhận địa chỉ.':
+    'Enter the 6-digit code from your email to confirm your address.',
+  'Đặt mật khẩu': 'Set password',
+  'Bước cuối: tạo mật khẩu để đăng nhập lần sau.':
+    'Final step: create a password for future sign-ins.',
+  'Họ tên phải có ít nhất 2 ký tự': 'Full name must be at least 2 characters',
+  'Email không hợp lệ': 'Invalid email address',
+  'Mật khẩu nhập lại chưa khớp': 'Passwords do not match',
+  'Đăng nhập ngay': 'Sign in now',
+  'Đăng ký tài khoản thành công! Hãy đăng nhập bằng mật khẩu vừa tạo.':
+    'Account created! Sign in with your new password.',
+  'Mã xác thực sẽ được gửi tới email này': 'A verification code will be sent to this email',
+  'Gửi mã xác thực': 'Send verification code',
+  'Tạo mật khẩu': 'Create password',
+  'Nhập lại mật khẩu': 'Confirm password',
+  'Đăng ký thành công!': 'Registration successful!',
+  'hoặc': 'or',
+  'lấy lại mật khẩu': 'reset password',
+  'Mật khẩu khớp': 'Passwords match',
+  'Xác thực': 'Verify',
+  'Nhập email đã đăng ký — chúng tôi sẽ gửi mã 6 số để đặt lại mật khẩu.':
+    'Enter your registered email — we will send a 6-digit code to reset your password.',
+  'Nhập mã 6 số trong email vừa nhận.': 'Enter the 6-digit code from your email.',
+  'Tạo mật khẩu mới. Các thiết bị đang đăng nhập sẽ được đăng xuất để an toàn.':
+    'Create a new password. Other signed-in devices will be logged out for security.',
+  'Vui lòng nhập email hợp lệ': 'Please enter a valid email',
+  'Đã đặt lại mật khẩu. Hãy đăng nhập bằng mật khẩu mới.':
+    'Password reset. Please sign in with your new password.',
+  'Đặt lại mật khẩu': 'Reset password',
+  'Nhớ ra mật khẩu?': 'Remember your password?',
+  'Nếu email này đã đăng ký, mã sẽ được gửi tới hộp thư của bạn.':
+    'If this email is registered, a code will be sent to your inbox.',
+  'Nhập địa chỉ email hợp lệ': 'Enter a valid email address',
+  'Vui lòng nhập mật khẩu': 'Please enter your password',
+  'Chào mừng trở lại! Tiếp tục hành trình khám phá Việt Nam của bạn.':
+    'Welcome back! Continue exploring Vietnam.',
+  'Phiên đăng nhập đã hết hạn': 'Session expired',
+  'Phiên làm việc đã hết hạn hoặc tài khoản vừa đăng xuất ở nơi khác. Vui lòng đăng nhập lại.':
+    'Your session expired or was signed out elsewhere. Please sign in again.',
+  'Ứng dụng di động dành cho du khách. Tài khoản đối tác vui lòng đăng nhập trên trang web SmartTravel.':
+    'Mobile app is for travellers. Partner accounts please sign in on the SmartTravel website.',
+  'Ghi nhớ đăng nhập': 'Remember me',
+  'Khám phá điểm đến': 'Discover destinations',
+  'Hàng trăm địa điểm có ảnh, giờ mở cửa, giá và bản đồ.':
+    'Hundreds of places with photos, opening hours, prices, and maps.',
+  'Gợi ý theo sở thích': 'Tailored recommendations',
+  'AI chấm % phù hợp và giải thích vì sao gợi ý từng nơi.':
+    'AI scores match percentage and explains why each place fits you.',
+  'Lập lịch trình': 'Build itineraries',
+  'Tự chia lịch theo ngày, chỉ đường và theo dõi chuyến đi.':
+    'Auto-schedule by day, get directions, and track your trip.',
+  'Lên kế hoạch du lịch Việt Nam dễ dàng hơn': 'Plan your Vietnam trip with ease',
+  'Khám phá ngay, chưa cần tài khoản': 'Explore now, no account needed',
+  'Đã gửi mã mới, vui lòng kiểm tra hộp thư (cả mục Spam / Quảng cáo).':
+    'New code sent. Please check your inbox (and Spam/Promotions folder).',
+  'Mã đã hết hạn, hãy gửi mã mới': 'Code expired, please request a new one',
+  'Đang gửi…': 'Sending...',
+  'Gửi lại mã': 'Resend code',
+  'Đang đăng nhập với Google…': 'Signing in with Google...',
+  'Mã 6 số đã được gửi tới': 'A 6-digit code was sent to',
+  'Đổi email': 'Change email',
+  'Họ tên phải có từ 2 đến 150 ký tự': 'Full name must be between 2 and 150 characters',
+  'Số điện thoại không hợp lệ': 'Invalid phone number',
+  'Ngày sinh phải ở trong quá khứ': 'Date of birth must be in the past',
+  'Thay đổi ảnh đại diện': 'Change avatar',
+  'Họ và tên *': 'Full name *',
+  'Email dùng để đăng nhập, không đổi được': 'Login email cannot be changed',
+  'Chọn ngày sinh': 'Select date of birth',
+  'Xóa ngày sinh': 'Clear date of birth',
+  'Ngày sinh': 'Date of birth',
+  'Nhấn để thay đổi ảnh đại diện (lưu ngay)': 'Tap to change avatar (saves immediately)',
+  'Gỡ ảnh đại diện': 'Remove avatar',
+  'Yêu cầu đặc biệt': 'Special requirements',
+  'Bạn có yêu cầu đặc biệt nào không? (Chọn nếu có)':
+    'Do you have any special requirements? (Optional)',
+  'Lưu sở thích': 'Save preferences',
+  'Tiếp tục': 'Continue',
+  'Hãy chọn ít nhất một mục hoặc bấm "Bỏ qua".':
+    'Please select at least one option or tap "Skip".',
+  'Đã lưu sở thích. SmartTravel sẽ gợi ý điểm đến và lịch trình phù hợp hơn với bạn.':
+    'Preferences saved. SmartTravel will tailor destinations and itineraries better for you.',
+
+  // Trang chủ, Khám phá, Chi tiết địa điểm, Đánh giá, Thời tiết, Yêu thích, Thông báo & Chung
+  'Chia sẻ': 'Share',
+  'Đang mở': 'Open now',
+  'Chưa có mô tả cho địa điểm này.': 'No description available for this place yet.',
+  'Thu gọn': 'Show less',
+  'Xem thêm': 'Show more',
+  'Giờ mở cửa hôm nay': "Today's opening hours",
+  '(hôm nay)': '(today)',
+  'Thời tiết hôm nay': "Today's weather",
+  'Bảng giá tham khảo': 'Reference prices',
+  'Chưa có thông tin giá.': 'No price information yet.',
+  'Chưa cập nhật giờ mở cửa.': 'Opening hours not updated yet.',
+  'Đăng nhập để viết đánh giá cho địa điểm này.': 'Sign in to write a review for this place.',
+  'Chưa có đánh giá nào. Hãy là người đầu tiên!': 'No reviews yet. Be the first!',
+  'Tiếp tục tự chuyển': 'Resume slideshow',
+  'Dừng tự chuyển': 'Pause slideshow',
+  'Đối tác trước': 'Previous partner',
+  'Đối tác tiếp theo': 'Next partner',
+  'Chưa có chuyến đi nào sắp tới': 'No upcoming trips yet',
+  'Lưu và theo dõi chuyến đi của bạn': 'Save and track your trips',
+  'Tạo một kế hoạch mới, SmartTravel sẽ gợi ý địa điểm và chia lịch trình giúp bạn.':
+    'Create a new plan and SmartTravel will suggest places and build your itinerary.',
+  'Đăng nhập để tạo kế hoạch, nhận gợi ý cá nhân hóa và xem lịch trình theo ngày.':
+    'Sign in to create plans, get personalized suggestions, and view daily itineraries.',
+  'Tạo chuyến đi': 'Create trip',
+  'Chào mừng bạn! Trả lời vài câu hỏi để SmartTravel gợi ý đúng gu bạn.':
+    'Welcome! Answer a few questions so SmartTravel can tailor recommendations for you.',
+  'Chuyển sang Tiếng Việt': 'Switch to Vietnamese',
+  'Đăng nhập để nhận thông báo': 'Sign in to receive notifications',
+  'Lịch trình hoàn chỉnh chỉ với 3 bước': 'A complete itinerary in just 3 steps',
+  'Mới cập nhật': 'Recently updated',
+  'Nhiều đánh giá': 'Most reviewed',
+  'Xóa tỉnh đã chọn': 'Clear selected province',
+  'Không tìm thấy tỉnh/thành phù hợp trong danh sách của hệ thống.':
+    'No matching province/city found.',
+  'Sắp xếp': 'Sort',
+  'Đánh giá tối thiểu': 'Minimum rating',
+  'Lọc đánh giá trên các địa điểm đã tải.': 'Filter ratings on loaded places.',
+  'Chuyến đi của bạn': 'Your trips',
+  'Đăng nhập để tạo kế hoạch, nhận gợi ý AI và theo dõi lịch trình.':
+    'Sign in to create plans, get AI suggestions, and track itineraries.',
+  'Xóa kế hoạch': 'Delete plan',
+  'Xóa': 'Delete',
+  'Chưa đặt ngân sách': 'No budget set',
+  'Tạo kế hoạch đầu tiên, SmartTravel sẽ gợi ý địa điểm phù hợp cho bạn.':
+    'Create your first plan and SmartTravel will suggest matching places.',
+  'Mới lưu gần đây': 'Recently saved',
+  'Tên A - Z': 'Name A - Z',
+  'Bỏ yêu thích': 'Remove favorite',
+  'Loại hình': 'Category',
+  'Xem chi tiết': 'View details',
+  'Thêm vào yêu thích': 'Add to favorites',
+  'Cần cho phép truy cập thư viện ảnh để thêm ảnh.':
+    'Photo library permission is required to add photos.',
+  'Hãy chọn số sao cho địa điểm này.': 'Please select a star rating for this place.',
+  'Chia sẻ trải nghiệm của bạn (không bắt buộc)': 'Share your experience (optional)',
+  'Bỏ ảnh': 'Remove photo',
+  'Gửi nhận xét': 'Submit review',
+  'Đang kiểm tra quyền đánh giá…': 'Checking review eligibility...',
+  'Đã gửi nhận xét': 'Review submitted',
+  'Bạn có thể viết đánh giá sau khi hoàn thành địa điểm này trong một chuyến đi. Mỗi lần đi được đánh giá một lần.':
+    'You can write a review after visiting this place on a trip (one review per visit).',
+  'Thêm ảnh': 'Add photo',
+  'Đánh giá đã gửi không sửa hoặc xoá được.': 'Submitted reviews cannot be edited or deleted.',
+  'Hãy chọn số sao đánh giá.': 'Please select a star rating.',
+  'Cảm ơn bạn!': 'Thank you!',
+  'Nhận xét (không bắt buộc)': 'Comment (optional)',
+  'Chuyến đi của bạn thế nào?': 'How was your trip?',
+  'Cảm ơn bạn đã đánh giá!': 'Thank you for your feedback!',
+  'Nhận xét của bạn giúp chúng tôi cải thiện trải nghiệm chuyến đi.':
+    'Your feedback helps us improve future trip experiences.',
+  'Chuyến đi của bạn đã hoàn thành. Hãy chấm sao và chia sẻ cảm nhận của bạn.':
+    'Your trip is complete. Rate it and share your experience.',
+  'Hãy chọn lý do báo cáo.': 'Please select a report reason.',
+  'Hãy ghi rõ lý do.': 'Please specify a reason.',
+  'Gửi báo cáo': 'Submit report',
+  'người dùng này': 'this user',
+  'Ghi chú': 'Notes',
+  'Mô tả vấn đề': 'Describe the issue',
+  'Bạn cần cấp quyền vị trí để xem đường đi từ vị trí hiện tại.':
+    'Location permission is required to get directions from your current location.',
+  'Không lấy được vị trí GPS hiện tại. Vui lòng bật định vị và thử lại.':
+    'Could not get current GPS location. Please enable location and try again.',
+  'Bạn cần cấp quyền vị trí để bắt đầu dẫn đường.':
+    'Location permission is required to start navigation.',
+  'Không thể theo dõi GPS lúc này. Vui lòng thử lại.':
+    'Could not track GPS right now. Please try again.',
+  'Tắt giọng đọc chỉ đường': 'Mute voice directions',
+  'Bật giọng đọc chỉ đường': 'Enable voice directions',
+  'Chuyển sang bản đồ mặc định': 'Switch to default map',
+  'Chuyển sang ảnh vệ tinh': 'Switch to satellite view',
+  'Tìm cây xăng gần đây': 'Find nearby gas stations',
+  'Xem các bước rẽ': 'View turn-by-turn steps',
+  'Đóng chỉ đường': 'Close directions',
+  'Đã hiển thị tuyến đường trên bản đồ Goong.': 'Route displayed on Goong Maps.',
+  'Đang tải dự báo thời tiết...': 'Loading weather forecast...',
+  'Không tải được dự báo thời tiết.': 'Could not load weather forecast.',
+  'Chưa có dự báo thời tiết cho địa điểm này.':
+    'No weather forecast available for this location.',
+  'Dự báo 7 ngày tới': '7-day forecast',
+  'Theo giờ': 'Hourly',
+  'Chưa có dự báo cho ngày này.': 'No forecast available for this day.',
+  'Đang hiển thị dữ liệu dự báo đã lưu trước đó.': 'Showing previously cached forecast data.',
+  'Đang áp dụng...': 'Applying...',
+  'Áp dụng': 'Apply',
+  'Đề xuất điều chỉnh — bạn chọn, hệ thống không tự sửa lịch':
+    'Suggested adjustment — you choose, the system will not auto-edit your schedule',
+  'Đã áp dụng': 'Applied',
+  'Cần cho phép truy cập thư viện ảnh để đổi ảnh đại diện.':
+    'Photo library permission is required to change your avatar.',
+  'Chỉ nhận ảnh JPG, PNG hoặc WEBP': 'Only JPG, PNG, or WEBP images are supported',
+  'Ảnh tối đa 5MB': 'Image must be at most 5MB',
+  'Đã đánh dấu tất cả thông báo là đã đọc': 'Marked all notifications as read',
+  'Đánh dấu tất cả đã đọc': 'Mark all as read',
+  'Bạn có chắc chắn muốn đăng xuất khỏi thiết bị này?':
+    'Are you sure you want to sign out of this device?',
+  'Đổi ảnh đại diện': 'Change avatar',
+  'Ảnh trước': 'Previous photo',
+  'Ảnh tiếp theo': 'Next photo',
+  'Xóa từ khóa': 'Clear search',
+  'Vị trí của bạn': 'Your location',
+  'Quay bản đồ về hướng Bắc': 'Reset map to North',
+  'Tháng trước': 'Previous month',
+  'Tháng sau': 'Next month',
+  'Ẩn mật khẩu': 'Hide password',
+  'Hiện mật khẩu': 'Show password',
+  'Đã chuyển sang Tiếng Việt': 'Switched to Vietnamese',
+  'Đóng thông báo': 'Close announcement',
+  'Đăng nhập để dùng tính năng này.': 'Sign in to use this feature.',
+  'Lên đầu trang': 'Back to top',
+
+  // Các tính năng vừa đồng bộ từ Web sang Mobile (đa tỉnh, tùy chọn gợi ý, yêu thích chọn nhiều, cảnh báo lịch trình)
+  'Hãy đặt tên cho chuyến đi.': 'Please enter a trip name.',
+  'Hãy chọn ít nhất một phương tiện.': 'Please select at least one transport mode.',
+  'Đặt tên chuyến đi': 'Name your trip',
+  'Tên chuyến đi': 'Trip name',
+  'VD: Du lịch Đà Nẵng 4 ngày': 'e.g., Da Nang 4-day trip',
+  'Có thể chọn nhiều tỉnh/thành': 'You can select multiple provinces/cities',
+  'Thêm tỉnh/thành': 'Add province/city',
+  'Không tải được tỉnh/thành': 'Could not load provinces/cities',
+  'Phương tiện': 'Transport',
+  'Có thể chọn nhiều phương tiện': 'You can select multiple transport modes',
+  'Ăn uống': 'Dining',
+  'Lựa chọn ăn chay được lấy mặc định từ hồ sơ sở thích':
+    'Vegetarian option is prefilled from your preference profile',
+  'Lựa chọn phong cách ăn uống': 'Choose your dining style',
+  'Mọi phong cách': 'All styles',
+  'Nghỉ ngơi': 'Accommodation',
+  'Chọn loại lưu trú hoặc để trống để xem tất cả':
+    'Choose lodging type or leave empty to view all',
+  'Ưu tiên gợi ý': 'Suggestion priority',
+  'Chọn tiêu chí dùng để xếp hạng địa điểm': 'Choose criteria for ranking places',
+  'Ưu tiên độ phù hợp của địa điểm': 'Prioritize place match score',
+  'Ưu tiên chi phí phù hợp ngân sách': 'Prioritize budget fit',
+  'Xem gợi ý chuyến đi': 'View trip suggestions',
+  'Tên đã khóa vì kế hoạch có lịch trình': 'Name is locked because the plan has an itinerary',
+  'Điểm đến đã khóa — ngày đi/ngày về vẫn sửa được':
+    'Destination is locked — start/end dates can still be edited',
+  'Tỉnh/thành, ngày đi và ngày về': 'Provinces/cities, start and end dates',
+  'Kế hoạch đã có lịch trình nên không đổi được tên và điểm đến. Ngày đi/ngày về vẫn sửa được, trừ khi rút ngắn mà cắt mất ngày đã có hoạt động — khi đó cần xóa hoạt động ở những ngày đó trước.':
+    'This plan already has an itinerary, so name and destination cannot be changed. Dates can still be edited unless shortening removes days with activities — remove those activities first.',
+  'Bỏ chọn địa điểm': 'Deselect place',
+  'Chọn địa điểm để thêm vào chuyến đi': 'Select places to add to a trip',
+  'Bấm vào ô tròn trên mỗi địa điểm để chọn, rồi thêm vào chuyến đi hoặc tạo chuyến đi mới từ đây.':
+    'Tap the circle on each card to select places, then add them to an existing trip or create a new one.',
+  'Thêm vào chuyến đi có sẵn': 'Add to existing trip',
+  'Tạo kế hoạch mới': 'Create new plan',
+  'Thêm vào chuyến đi nào?': 'Which trip would you like to add to?',
+  'Bạn chưa có chuyến đi nào còn sửa được (Bản nháp/Đã lên kế hoạch).':
+    'You have no editable trips (Draft/Planned) yet.',
+  'Ô tô / Xe máy': 'Car / Motorbike',
+  'Đang tối ưu lịch trình...': 'Optimizing itinerary...',
+  'Chưa có khung giờ phù hợp': 'No suitable time slot yet',
 };
 
 function translateDurationViToEn(text: string): string {
@@ -669,6 +1173,18 @@ export function translateViToEn(input: string): string {
   }
   if ((m = trimmed.match(/^·\s*Đến lúc\s+(.+)$/))) {
     return `· ETA ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Đã chọn\s+(\d+)\s+địa điểm$/))) {
+    return `Selected ${m[1]} ${Number(m[1]) === 1 ? 'place' : 'places'}`;
+  }
+  if ((m = trimmed.match(/^Đã tạo chuyến đi và thêm\s+(\d+)\s+địa điểm yêu thích\.$/))) {
+    return `Created trip and added ${m[1]} favorite ${Number(m[1]) === 1 ? 'place' : 'places'}.`;
+  }
+  if ((m = trimmed.match(/^Đã thêm\s+(\d+)\s+địa điểm vào chuyến đi\.$/))) {
+    return `Added ${m[1]} ${Number(m[1]) === 1 ? 'place' : 'places'} to the trip.`;
+  }
+  if ((m = trimmed.match(/^Đã thêm\s+(\d+)\/(\d+)\s+địa điểm phù hợp\.$/))) {
+    return `Added ${m[1]}/${m[2]} matching places.`;
   }
   if ((m = trimmed.match(/^Đang dẫn đường tới cây xăng\s+(.+)$/))) {
     return `Navigating to gas station ${translatePlaceNameViToEn(m[1])}`;

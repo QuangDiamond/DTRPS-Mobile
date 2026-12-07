@@ -13,7 +13,19 @@ export type TravelPace = 'RELAXED' | 'BALANCED' | 'PACKED';
 
 export type PlanStatus = 'DRAFT' | 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 
+export type TripTransport = 'walk' | 'car' | 'motorbike';
+
+export interface TripRecommendationOptions {
+  provinceCodes: string[];
+  transports?: TripTransport[];
+  transport?: TripTransport | 'bus' | 'train' | 'plane' | null;
+  dining: 'ANY' | 'VEGETARIAN';
+  lodgingCodes: string[];
+  priority: 'DEFAULT' | 'PLACE' | 'BUDGET';
+}
+
 export interface CreateTravelPlanInput {
+  recommendationOptions?: TripRecommendationOptions;
   title: string;
   destination: string;
 
@@ -54,6 +66,8 @@ export interface TravelPlanResponse extends CreateTravelPlanInput {
 }
 
 export interface TripPlace {
+  transportSuggestion?: 'CAR' | 'MOTORBIKE' | 'BOTH' | null;
+  categoryGroup?: string | null;
   placeId: number;
   name: string;
   address: string | null;
@@ -195,6 +209,7 @@ export interface ItineraryActivity {
   transportModeId: number | null;
   transportModeName: string | null;
   travelTimeMinutes: number | null;
+  travelDistanceMeters?: number | null;
   notes: string | null;
   status: string;
 }
@@ -237,6 +252,7 @@ export interface ItineraryItem {
   transportModeId: number | null;
   transportModeName: string | null;
   travelTimeMinutes: number | null;
+  travelDistanceMeters?: number | null;
   notes: string | null;
   status: string;
 }
