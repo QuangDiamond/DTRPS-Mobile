@@ -19,7 +19,7 @@ import { fold } from '../../utils/format';
 type SortMode = 'default' | 'rating' | 'popular';
 type RatingMode = 0 | 3.5 | 4 | 4.5;
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 25;
 const RATINGS: RatingMode[] = [0, 3.5, 4, 4.5];
 const SORTS: { value: SortMode; label: string }[] = [
   { value: 'default', label: 'Mới cập nhật' },
