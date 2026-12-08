@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../../auth/AuthProvider';
 import AddActivitySheet from '../../components/AddActivitySheet';
 import EditActivitySheet, { type EditMode } from '../../components/EditActivitySheet';
+import PlaceHighlightList, { type PlaceHighlight } from '../../components/PlaceHighlightList';
 import TripFeedbackSheet from '../../components/TripFeedbackSheet';
 import WeatherForecastStrip from '../../components/WeatherForecastStrip';
 import type { RootScreenProps } from '../../navigation/types';
@@ -30,6 +31,7 @@ import { formatDate, formatNumber, formatTime, todayIso } from '../../utils/form
 import { PLAN_STATUS_INFO } from '../../utils/planStatus';
 
 const FEEDBACK_PROMPT_DELAY_MS = 1_000;
+const MAX_PLACE_HIGHLIGHTS = 5;
 
 const money = (value: number | null | undefined, currency: string) =>
   value === null || value === undefined ? 'Chưa ước tính' : `${formatNumber(value)} ${currency}`;
@@ -436,6 +438,25 @@ export default function ItineraryOverviewScreen({
     [overview],
   );
   const totalActivities = days.reduce((sum, day) => sum + day.activities.length, 0);
+  // Tối đa 5 địa điểm đã chọn (bỏ trùng theo placeId, giữ thứ tự xuất hiện đầu tiên) — cho danh
+  // sách ảnh tự nổi bật cạnh tên chuyến đi, đồng bộ với web.
+  const placeHighlights: PlaceHighlight[] = useMemo(() => {
+    const seen = new Set<number>();
+    const result: PlaceHighlight[] = [];
+    for (const day of days) {
+      for (const activity of day.activities) {
+        if (seen.has(activity.placeId)) continue;
+        seen.add(activity.placeId);
+        result.push({
+          id: activity.placeId,
+          name: activity.placeName,
+          imageUrl: activity.imageUrl ?? '',
+        });
+        if (result.length >= MAX_PLACE_HIGHLIGHTS) return result;
+      }
+    }
+    return result;
+  }, [days]);
   // Khóa chỉnh sửa theo từng ngày: chỉ cho thêm/sửa ở các ngày chưa bắt đầu (NOT_STARTED),
   // miễn chuyến đi chưa hoàn thành (COMPLETED) hoặc đã hủy (CANCELLED).
   const planNotFinished = planStatus !== 'COMPLETED' && planStatus !== 'CANCELLED';
@@ -551,6 +572,7 @@ export default function ItineraryOverviewScreen({
             {overview.itineraryNotes}
           </Text>
         ) : null}
+        <PlaceHighlightList items={placeHighlights} style={{ marginTop: 14 }} />
         <View className="mt-4 flex-row items-center justify-between rounded-2xl border border-white/15 bg-white/10 px-3.5 py-2.5">
           <View className="flex-row items-center gap-1.5">
             <Icon name="event-available" size={17} color="#D3EDF0" />
