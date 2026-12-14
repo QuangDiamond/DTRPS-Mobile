@@ -383,6 +383,7 @@ export default function ItineraryOverviewScreen({
     activity: ItineraryActivity;
     mode: EditMode;
   } | null>(null);
+  const [provinceCodes, setProvinceCodes] = useState<string[]>([]);
   const [addDay, setAddDay] = useState<ItineraryOverviewDay | null>(null);
   const [dayStatuses, setDayStatuses] = useState<Record<number, string>>({});
   const [startingDay, setStartingDay] = useState<number | null>(null);
@@ -406,6 +407,7 @@ export default function ItineraryOverviewScreen({
           if (!active) return;
           setOverview(data);
           setPlanStatus(plan.status);
+          setProvinceCodes(plan.recommendationOptions?.provinceCodes ?? []);
           const statusMap: Record<number, string> = {};
           for (const d of progress?.days ?? []) statusMap[d.dayNumber] = d.status;
           setDayStatuses(statusMap);
@@ -751,6 +753,8 @@ export default function ItineraryOverviewScreen({
       <EditActivitySheet
         overview={overview}
         target={editTarget}
+        provinceCodes={provinceCodes}
+        editableDayIds={days.filter((day) => canEditDay(day.dayNumber)).map((day) => day.dayId)}
         onClose={() => setEditTarget(null)}
         onSaved={() => {
           setEditTarget(null);
@@ -761,6 +765,7 @@ export default function ItineraryOverviewScreen({
       <AddActivitySheet
         overview={overview}
         day={addDay}
+        provinceCodes={provinceCodes}
         onClose={() => setAddDay(null)}
         onSaved={() => {
           setAddDay(null);

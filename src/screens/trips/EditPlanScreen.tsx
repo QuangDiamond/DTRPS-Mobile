@@ -5,6 +5,7 @@ import { ClientApiError, errorMessage } from '../../api/http';
 import { referenceApi } from '../../api/referenceApi';
 import {
   tripFlowApi,
+  type DiningStyle,
   type TravelPace,
   type TravelPlanResponse,
   type TripRecommendationOptions,
@@ -73,7 +74,7 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
   const [description, setDescription] = useState('');
   const [provinceCodes, setProvinceCodes] = useState<string[]>([]);
   const [transports, setTransports] = useState<TripTransport[]>(['car']);
-  const [dining, setDining] = useState<TripRecommendationOptions['dining']>('ANY');
+  const [dining, setDining] = useState<DiningStyle[]>([]);
   const [lodgingCodes, setLodgingCodes] = useState<string[]>([]);
   const [priority, setPriority] = useState<TripRecommendationOptions['priority']>('DEFAULT');
   const [startDate, setStartDate] = useState('');
@@ -107,9 +108,11 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
           const matched = provinces.find((item) => item.name === plan.destination);
           setProvinceCodes(matched ? [matched.code] : []);
         }
-        const savedTransports = plan.recommendationOptions?.transports?.filter(Boolean) ?? [];
-        setTransports(savedTransports.length > 0 ? savedTransports : ['car']);
-        setDining(plan.recommendationOptions?.dining ?? 'ANY');
+        const options = plan.recommendationOptions;
+        const legacyTransport = options?.transport;
+        setTransports(options?.transports?.length ? options.transports
+          : legacyTransport === 'walk' || legacyTransport === 'motorbike' ? [legacyTransport] : ['car']);
+        setDining(options?.diningStyles ?? (options?.dining && options.dining !== 'ANY' ? [options.dining] : []));
         setLodgingCodes(plan.recommendationOptions?.lodgingCodes ?? []);
         setPriority(plan.recommendationOptions?.priority ?? 'DEFAULT');
         setStartDate(plan.startDate);
@@ -191,13 +194,13 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
       await tripFlowApi.updatePlan(plan.planId, {
         title: hasItinerary ? plan.title : trimmed,
         destination: hasItinerary ? plan.destination : destinationName,
-        recommendationOptions: {
+        recommendationOptions: hasItinerary && !plan.recommendationOptions ? undefined : {
           provinceCodes:
             hasItinerary && plan.recommendationOptions?.provinceCodes?.length
               ? plan.recommendationOptions.provinceCodes
               : provinceCodes,
           transports,
-          dining,
+          diningStyles: dining,
           lodgingCodes,
           priority,
         },
@@ -308,9 +311,7 @@ export default function EditPlanScreen({ navigation, route }: RootScreenProps<'E
         icon="groups"
         title="Số người & ngân sách"
         subtitle="Ngân sách cho cả nhóm"
-        right={
-          <Stepper value={groupSize} onChange={setGroupSize} min={1} max={50} label="số người" />
-        }
+        right={<Stepper value={groupSize} onChange={setGroupSize} min={1} max={20} label="số người" />}
       >
         <BudgetInput value={budget} onChange={setBudget} />
       </SectionCard>

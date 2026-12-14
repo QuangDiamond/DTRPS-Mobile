@@ -28,6 +28,16 @@ import { countDays, formatMoney } from '../../utils/format';
 export const matchColor = (percent: number) =>
   percent >= 75 ? '#087A78' : percent >= 55 ? '#2E8B57' : '#6B7C89';
 
+const sections = [
+  { id: 'visit', label: 'Tham quan' },
+  { id: 'fnb', label: 'Ăn uống' },
+  { id: 'lodging', label: 'Nghỉ ngơi' },
+] as const;
+type SectionId = (typeof sections)[number]['id'];
+const PAGE_SIZE = 3;
+const sectionFor = (place: TripPlace): SectionId =>
+  place.categoryGroup === 'fnb' || place.categoryGroup === 'lodging' ? place.categoryGroup : 'visit';
+
 const priceLabel = (place: TripPlace) =>
   place.estimatedCost === null
     ? 'Chưa có giá tham khảo'
@@ -347,7 +357,12 @@ export default function SuggestedPlacesScreen({
   const [aiSummary, setAiSummary] = useState<AiRecommendationResponse | null>(null);
   const [partners, setPartners] = useState<PartnerPlace[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
-  const [category, setCategory] = useState('all');
+  const [section, setSection] = useState<SectionId>('visit');
+  const [filters, setFilters] = useState<Partial<Record<SectionId, string>>>({});
+  const [pages, setPages] = useState<Partial<Record<SectionId, number>>>({});
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [province, setProvince] = useState<string | null>(null);
+  const category = filters[section] ?? 'all';
   const [activeId, setActiveId] = useState<string | null>(null);
   const [busyPlaceId, setBusyPlaceId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
@@ -377,13 +392,19 @@ export default function SuggestedPlacesScreen({
             .flatMap((group) => [group, ...group.subtypes])
             .map((item) => [item.code, item.name] as const),
         );
+        const categoryGroups = new Map(
+          groups.flatMap((group) => [group, ...group.subtypes].map((item) => [item.code, group.code] as const)),
+        );
         const aiPlaces = recommended.items.map((item) => ({
           ...toAiTripPlace(item, savedPlan.destination),
+          categoryGroup: item.categoryGroup ?? categoryGroups.get(item.categoryCode ?? ''),
           categoryName: categoryNames.get(item.categoryCode ?? '') ?? item.categoryCode,
         }));
         const aiIds = new Set(aiPlaces.map((item) => item.placeId));
         // Giữ các địa điểm đã chọn trước đó để có thể bỏ chọn
-        const alreadySelected = selected.places.filter((item) => !aiIds.has(item.placeId));
+        const alreadySelected = selected.places.filter((item) => !aiIds.has(item.placeId)).map((item) => ({
+          ...item, categoryGroup: item.categoryGroup ?? categoryGroups.get(item.categoryCode ?? ''),
+        }));
         setPlan(savedPlan);
         setAiSummary(recommended);
         setPlaces([...aiPlaces, ...alreadySelected]);
@@ -413,54 +434,31 @@ export default function SuggestedPlacesScreen({
     [navigation, planId],
   );
 
-  // Các địa điểm người dùng đã thả tim Yêu thích thuộc tỉnh đến (giữ nguyên % phù hợp AI)
-  const favoritePlaces = useMemo(
-    () => places.filter((place) => isFavorite(place.placeId)),
-    [places, isFavorite],
+  const favoritePlaces = useMemo(() => places.filter((place) => isFavorite(place.placeId)), [places, isFavorite]);
+  const provinces = [...new Set(places.flatMap((place) => place.province ? [place.province] : []))].sort();
+  const scoped = places.filter((place) =>
+    (!province || place.province === province) && (!favoritesOnly || isFavorite(place.placeId)),
   );
-
-  const categories = useMemo(() => {
-    const grouped = new Map<string, { label: string; count: number }>();
-    for (const place of places) {
-      const key = place.categoryCode ?? 'uncategorized';
-      grouped.set(key, {
-        label: place.categoryName ?? 'Khác',
-        count: (grouped.get(key)?.count ?? 0) + 1,
-      });
-    }
-    return [
-      { id: 'all', label: 'Tất cả', count: places.length },
-      ...(favoritePlaces.length > 0
-        ? [{ id: 'favorites', label: 'Yêu thích', count: favoritePlaces.length }]
-        : []),
-      ...Array.from(grouped, ([id, value]) => ({ id, ...value })),
-    ];
-  }, [places, favoritePlaces.length]);
-
-  const visiblePlaces = useMemo(
-    () =>
-      category === 'all'
-        ? places
-        : category === 'favorites'
-          ? favoritePlaces
-          : places.filter((place) => (place.categoryCode ?? 'uncategorized') === category),
-    [places, favoritePlaces, category],
-  );
-
-  const mapPoints = useMemo(
-    () =>
-      visiblePlaces
-        .filter(hasCoordinate)
-        .slice(0, 30)
-        .map((place, index) => ({
-          id: String(place.placeId),
-          latitude: place.latitude,
-          longitude: place.longitude,
-          label: String(place.aiRank ?? index + 1),
-          title: place.name,
-        })),
-    [visiblePlaces],
-  );
+  const sectionPlaces = scoped.filter((place) => sectionFor(place) === section);
+  const categories = new Map<string, string>([['all', 'Tất cả']]);
+  for (const place of sectionPlaces) categories.set(place.categoryCode ?? 'uncategorized', place.categoryName ?? 'Khác');
+  const filtered = sectionPlaces.filter((place) => category === 'all' || (place.categoryCode ?? 'uncategorized') === category);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const page = Math.min(pages[section] ?? 1, pageCount);
+  const visiblePlaces = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const changePage = (next: number) => setPages((current) => ({ ...current, [section]: next }));
+  const changeProvince = (name: string | null) => {
+    setProvince(name);
+    setPages({});
+    setFilters({});
+  };
+  const mapPoints = visiblePlaces.filter(hasCoordinate).map((place, index) => ({
+    id: String(place.placeId),
+    latitude: place.latitude,
+    longitude: place.longitude,
+    label: String(place.aiRank ?? index + 1),
+    title: place.name,
+  }));
 
   const togglePlace = async (placeId: number) => {
     if (busyPlaceId !== null) return;
@@ -566,8 +564,8 @@ export default function SuggestedPlacesScreen({
         </View>
         <Text className="mt-1 text-[11.5px] leading-5 text-[#72818C]">
           {aiSummary?.degraded
-            ? 'SmartTravel tạm thời không khả dụng; hệ thống dùng loại hình và ngân sách để xếp hạng.'
-            : 'Địa điểm được xếp hạng theo mức độ phù hợp với sở thích, loại hình và ngân sách của bạn.'}{' '}
+            ? 'SmartTravel tạm thời không khả dụng; hệ thống dùng loại hình, ngân sách và đánh giá để xếp hạng.'
+            : 'Địa điểm được xếp hạng theo mức độ phù hợp với sở thích, loại hình, ngân sách và đánh giá của địa điểm.'}{' '}
           Bạn có thể thêm hoặc bỏ địa điểm.
         </Text>
         {aiSummary ? (
@@ -673,19 +671,35 @@ export default function SuggestedPlacesScreen({
         </FadeInView>
       ) : null}
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: 8, paddingBottom: 12 }}
-      >
-        {categories.map((item) => (
-          <Chip
-            key={item.id}
-            label={item.label}
-            count={item.count}
-            selected={item.id === category}
-            onPress={() => setCategory(item.id)}
-          />
+      {(plan.recommendationOptions?.provinceCodes?.length ?? 0) > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+          <Chip label="Mọi tỉnh/thành" selected={!province} onPress={() => changeProvince(null)} />
+          {provinces.map((name) => (
+            <Chip key={name} label={name} selected={province === name} onPress={() => changeProvince(name)} />
+          ))}
+        </ScrollView>
+      ) : null}
+      {favoritePlaces.length || favoritesOnly ? (
+        <View className="mb-3 self-start">
+          <Chip label="Chỉ hiện yêu thích" icon="favorite" selected={favoritesOnly} onPress={() => {
+            setFavoritesOnly(!favoritesOnly);
+            setPages({});
+            setFilters({});
+          }} />
+        </View>
+      ) : null}
+      <View className="mb-3 flex-row flex-wrap gap-2">
+        {sections.map((item) => (
+          <Chip key={item.id} label={item.label} count={scoped.filter((place) => sectionFor(place) === item.id).length}
+            selected={item.id === section} onPress={() => setSection(item.id)} />
+        ))}
+      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingBottom: 12 }}>
+        {[...categories].map(([id, label]) => (
+          <Chip key={id} label={label} selected={id === category} onPress={() => {
+            setFilters((current) => ({ ...current, [section]: id }));
+            changePage(1);
+          }} />
         ))}
       </ScrollView>
     </View>
@@ -720,7 +734,7 @@ export default function SuggestedPlacesScreen({
           <SuggestionCard
             place={item}
             favorite={isFavorite(item.placeId)}
-            tone={category === 'favorites' ? 'rose' : 'teal'}
+            tone={favoritesOnly ? 'rose' : 'teal'}
             selected={selectedIds.has(item.placeId)}
             busy={busyPlaceId !== null}
             onOpen={() => {
@@ -730,6 +744,13 @@ export default function SuggestedPlacesScreen({
             onToggle={() => void togglePlace(item.placeId)}
           />
         )}
+        ListFooterComponent={pageCount > 1 ? (
+          <View className="flex-row items-center justify-center gap-3">
+            <Chip label="Trang trước" onPress={page > 1 ? () => changePage(page - 1) : undefined} />
+            <Text className="text-[12px] font-bold text-[#557080]">{page}/{pageCount}</Text>
+            <Chip label="Trang sau" onPress={page < pageCount ? () => changePage(page + 1) : undefined} />
+          </View>
+        ) : null}
         ListEmptyComponent={
           <EmptyState
             title="Chưa có địa điểm phù hợp"

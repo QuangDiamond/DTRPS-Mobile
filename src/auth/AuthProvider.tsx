@@ -32,6 +32,12 @@ interface AuthValue {
 
 const AuthContext = createContext<AuthValue | null>(null);
 
+const isTraveller = (user: ClientUser) => user.roles.includes('TRAVELLER');
+
+function requireTraveller(user: ClientUser) {
+  if (!isTraveller(user)) throw new Error('Ứng dụng SmartTravel Mobile chỉ dành cho tài khoản du khách.');
+}
+
 const toSession = (response: AuthResponse, remember: boolean): ClientSession => ({
   accessToken: response.accessToken,
   refreshToken: response.refreshToken,
@@ -60,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     refreshing.current = authApi
       .refresh(current.refreshToken)
       .then((response) => {
+        requireTraveller(response.user);
         save(toSession(response, current.remember));
         return true;
       })
@@ -88,13 +95,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     let active = true;
     void readSession().then(async (stored) => {
       if (!active) return;
+      if (stored && !isTraveller(stored.user)) {
+        save(null);
+        setReady(true);
+        return;
+      }
       sessionRef.current = stored;
       setSession(stored);
       setReady(true);
       if (stored) {
         try {
           const me = await userApi.me();
-          if (active && sessionRef.current) save({ ...sessionRef.current, user: me });
+          if (active && sessionRef.current?.user.id === stored.user.id) {
+            save(isTraveller(me) ? { ...sessionRef.current, user: me } : null);
+          }
         } catch {
           // Mất mạng: vẫn dùng hồ sơ đã lưu; phiên hết hạn thì onExpired đã đăng xuất
         }
@@ -108,6 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string, remember: boolean) => {
       const response = await authApi.login(email, password);
+      requireTraveller(response.user);
       setEndedReason(null);
       save(toSession(response, remember));
       return { firstLogin: await onboarding.take(response.user.email) };
@@ -118,6 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const loginWithGoogle = useCallback(async () => {
     const idToken = await requestGoogleIdToken();
     const { session: response, newAccount } = await authApi.googleSignIn(idToken);
+    requireTraveller(response.user);
     setEndedReason(null);
     // Giống web: đăng nhập Google luôn ghi nhớ
     save(toSession(response, true));
@@ -128,6 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string) => {
       const response = await userApi.changePassword(currentPassword, newPassword);
+      requireTraveller(response.user);
       save(toSession(response, sessionRef.current?.remember ?? true));
     },
     [save],
@@ -144,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateUser = useCallback(
     (next: ClientUser) => {
       const current = sessionRef.current;
-      if (current) save({ ...current, user: next });
+      if (current) save(isTraveller(next) ? { ...current, user: next } : null);
     },
     [save],
   );

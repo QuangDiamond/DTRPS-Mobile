@@ -10,7 +10,8 @@ import {
   type ItineraryOverview,
   type ItineraryOverviewDay,
 } from '../api/tripFlowApi';
-import type { PlaceSummary } from '../api/types';
+import { ChoiceChips } from './PlanForm';
+import type { PlaceSummary, ReferenceItem } from '../api/types';
 import { colors } from '../theme';
 import { Sheet } from '../ui/Bits';
 import { Button } from '../ui/Button';
@@ -19,6 +20,7 @@ import { Notice } from '../ui/States';
 import { formatDate, formatTime } from '../utils/format';
 
 export type EditMode = 'time' | 'replace' | 'swap';
+type ActivityTarget = { day: ItineraryOverviewDay; activity: ItineraryActivity; mode: EditMode };
 
 const MODES: { id: EditMode; label: string; icon: IconName }[] = [
   { id: 'time', label: 'Đổi giờ', icon: 'schedule' },
@@ -65,11 +67,15 @@ function TimeInput({ label, value, onChange }: { label: string; value: string; o
 export default function EditActivitySheet({
   overview,
   target,
+  provinceCodes,
+  editableDayIds,
   onClose,
   onSaved,
 }: {
   overview: ItineraryOverview;
-  target: { day: ItineraryOverviewDay; activity: ItineraryActivity; mode: EditMode } | null;
+  target: ActivityTarget | null;
+  provinceCodes: string[];
+  editableDayIds: number[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -79,6 +85,7 @@ export default function EditActivitySheet({
   const [end, setEnd] = useState('');
   const [keyword, setKeyword] = useState('');
   const [province, setProvince] = useState<string | null>(null);
+  const [provinces, setProvinces] = useState<ReferenceItem[]>([]);
   const [provinceError, setProvinceError] = useState('');
   const [results, setResults] = useState<PlaceSummary[]>([]);
   const [replacement, setReplacement] = useState<PlaceSummary | null>(null);
@@ -104,7 +111,7 @@ export default function EditActivitySheet({
     [overview],
   );
   const swapOptions = overview.days.flatMap((d) =>
-    d.activities.filter((a) => a.itemId !== activity?.itemId && a.status === 'PLANNED').map((a) => ({ day: d, activity: a })),
+    d.activities.filter((a) => editableDayIds.includes(d.dayId) && a.itemId !== activity?.itemId && a.status === 'PLANNED').map((a) => ({ day: d, activity: a })),
   );
 
   // Mã tỉnh của điểm đến (để tìm địa điểm thay thế cùng tỉnh)
@@ -118,19 +125,23 @@ export default function EditActivitySheet({
         const matched = list.find(
           (p) => p.name.trim().toLocaleLowerCase('vi') === destination || p.code.toLowerCase() === destination,
         );
-        if (matched) setProvince(matched.code);
+        const allowed = provinceCodes.length ? list.filter((item) => provinceCodes.includes(item.code)) : matched ? [matched] : [];
+        setProvinces(allowed);
+        setProvince(allowed[0]?.code ?? null);
+        if (allowed.length) setProvinceError('');
         else setProvinceError('Không xác định được mã tỉnh/thành của chuyến đi.');
       })
       .catch((e) => active && setProvinceError(errorMessage(e)));
     return () => {
       active = false;
     };
-  }, [overview.destination]);
+  }, [overview.destination, provinceCodes]);
 
   useEffect(() => {
     if (!target || mode !== 'replace' || !province) return;
     let active = true;
     setSearchLoading(true);
+    setResults([]);
     setSearchError('');
     const timer = setTimeout(() => {
       (async () => {
@@ -235,13 +246,21 @@ export default function EditActivitySheet({
 
       {mode === 'replace' ? (
         <View>
+          {provinces.length > 1 ? (
+            <View className="mb-2">
+              <ChoiceChips items={provinces} selected={province ? [province] : []} onSelect={(code) => {
+                setProvince(code);
+                setReplacement(null);
+              }} />
+            </View>
+          ) : null}
           {provinceError ? <Notice tone="danger">{provinceError}</Notice> : null}
           <View className="mb-2 flex-row items-center rounded-xl border border-[#DCE8E6] bg-[#F8FBFA] px-3">
             <Icon name="search" size={19} color={colors.muted} />
             <TextInput
               value={keyword}
               onChangeText={setKeyword}
-              placeholder={`Tìm địa điểm ở ${overview.destination}`}
+              placeholder="Tìm theo tên địa điểm"
               placeholderTextColor="#93A7B1"
               style={{ flex: 1, height: 46, marginLeft: 8, fontSize: 14, color: colors.ink }}
             />

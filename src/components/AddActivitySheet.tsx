@@ -5,7 +5,8 @@ import { errorMessage } from '../api/http';
 import { placesApi } from '../api/placesApi';
 import { referenceApi } from '../api/referenceApi';
 import { tripFlowApi, type ItineraryOverview, type ItineraryOverviewDay } from '../api/tripFlowApi';
-import type { PlaceSummary } from '../api/types';
+import { ChoiceChips } from './PlanForm';
+import type { PlaceSummary, ReferenceItem } from '../api/types';
 import { colors } from '../theme';
 import { Sheet } from '../ui/Bits';
 import { Button } from '../ui/Button';
@@ -44,11 +45,13 @@ function suggestNextSlot(day: ItineraryOverviewDay | null): { start: string; end
 export default function AddActivitySheet({
   overview,
   day,
+  provinceCodes,
   onClose,
   onSaved,
 }: {
   overview: ItineraryOverview;
   day: ItineraryOverviewDay | null;
+  provinceCodes: string[];
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -56,6 +59,7 @@ export default function AddActivitySheet({
   const [end, setEnd] = useState('11:00');
   const [keyword, setKeyword] = useState('');
   const [province, setProvince] = useState<string | null>(null);
+  const [provinces, setProvinces] = useState<ReferenceItem[]>([]);
   const [provinceError, setProvinceError] = useState('');
   const [results, setResults] = useState<PlaceSummary[]>([]);
   const [picked, setPicked] = useState<PlaceSummary | null>(null);
@@ -92,19 +96,24 @@ export default function AddActivitySheet({
             p.name.trim().toLocaleLowerCase('vi') === destination ||
             p.code.toLowerCase() === destination,
         );
-        if (matched) setProvince(matched.code);
-        else setProvinceError('Không xác định được mã tỉnh/thành của chuyến đi.');
+        const allowed = provinceCodes.length
+          ? list.filter((item) => provinceCodes.includes(item.code))
+          : matched ? [matched] : [];
+        setProvinces(allowed);
+        setProvince(allowed[0]?.code ?? null);
+        setProvinceError(allowed.length ? '' : 'Không xác định được mã tỉnh/thành của chuyến đi.');
       })
       .catch((e) => active && setProvinceError(errorMessage(e)));
     return () => {
       active = false;
     };
-  }, [day, overview.destination]);
+  }, [day, overview.destination, provinceCodes]);
 
   useEffect(() => {
     if (!day || !province) return;
     let active = true;
     setSearchLoading(true);
+    setResults([]);
     setSearchError('');
     const timer = setTimeout(() => {
       placesApi
@@ -183,6 +192,12 @@ export default function AddActivitySheet({
             />
           </View>
 
+          {provinces.length > 1 ? (
+            <ChoiceChips items={provinces} selected={province ? [province] : []} onSelect={(code) => {
+              setProvince(code);
+              setPicked(null);
+            }} />
+          ) : null}
           {provinceError ? <Notice tone="danger">{provinceError}</Notice> : null}
           {searchError ? <Notice tone="danger">{searchError}</Notice> : null}
 

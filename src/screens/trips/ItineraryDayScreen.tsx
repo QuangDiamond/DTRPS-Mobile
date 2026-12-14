@@ -377,7 +377,7 @@ export default function ItineraryDayScreen({ navigation, route }: RootScreenProp
               icon={executionStatus === 'IN_PROGRESS' ? 'navigation' : 'flag'}
               loading={starting}
               disabled={Boolean(startBlockedReason) || activities.length === 0}
-              onPress={() => void beginDay()}
+              onPress={beginDay}
             />
           )}
           {startBlockedReason ? (

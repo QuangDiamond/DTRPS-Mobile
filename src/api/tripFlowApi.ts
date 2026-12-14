@@ -10,19 +10,20 @@ import { buildQuery, clientRequest } from './http';
  */
 
 export type TravelPace = 'RELAXED' | 'BALANCED' | 'PACKED';
-
-export type PlanStatus = 'DRAFT' | 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
-
 export type TripTransport = 'walk' | 'car' | 'motorbike';
+export type DiningStyle = 'VEGETARIAN' | 'LOCAL' | 'INTERNATIONAL' | 'SEAFOOD' | 'BUFFET' | 'FAST_FOOD' | 'PASTRIES';
 
 export interface TripRecommendationOptions {
   provinceCodes: string[];
   transports?: TripTransport[];
   transport?: TripTransport | 'bus' | 'train' | 'plane' | null;
-  dining: 'ANY' | 'VEGETARIAN';
+  diningStyles?: DiningStyle[] | null;
+  dining?: DiningStyle | 'ANY' | null;
   lodgingCodes: string[];
   priority: 'DEFAULT' | 'PLACE' | 'BUDGET';
 }
+
+export type PlanStatus = 'DRAFT' | 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 
 export interface CreateTravelPlanInput {
   recommendationOptions?: TripRecommendationOptions;
@@ -95,9 +96,12 @@ export interface AiScoreBreakdown {
   semanticScore: number | null;
   categoryScore: number;
   budgetScore: number;
+  ratingScore?: number | null;
 }
 
 export interface AiRecommendedPlace {
+  province?: string | null;
+  categoryGroup?: string | null;
   rank: number;
   placeId: number;
   name: string;
@@ -135,7 +139,8 @@ export function toAiTripPlace(place: AiRecommendedPlace, destination: string): T
     placeId: place.placeId,
     name: place.name,
     address: place.address,
-    province: destination,
+    province: place.province ?? destination,
+    categoryGroup: place.categoryGroup,
     categoryCode: place.categoryCode,
     categoryName: place.categoryCode,
     imageUrl: place.imageUrl,

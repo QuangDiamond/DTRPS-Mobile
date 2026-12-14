@@ -165,14 +165,7 @@ export default function GeneratingTripScreen({
               : 'Đang chuẩn bị hành trình hoàn hảo...'}
         </Text>
         <Text className="mt-2 text-center text-[12.5px] leading-5 text-[#72818C]">
-          {plan ? (
-            <>
-              Đang chuẩn bị danh sách địa điểm phù hợp với sở thích của bạn tại{' '}
-              <Text className="font-bold text-[#0891B2]">{plan.destination}</Text>.
-            </>
-          ) : (
-            'Đang xác nhận thông tin chuyến đi đã lưu trên hệ thống.'
-          )}
+          {finished ? 'Bạn có thể mở danh sách để chọn địa điểm.' : 'SmartTravel đang chuẩn bị danh sách địa điểm cho chuyến đi.'}
         </Text>
 
         <View className="mt-5 rounded-[20px] border border-[#ECEFF5] p-4">
@@ -238,11 +231,7 @@ export default function GeneratingTripScreen({
             <Button title="Thử lại" icon="refresh" onPress={() => setRetryCount((n) => n + 1)} />
           ) : (
             <Button
-              title={
-                finished
-                  ? `Xem ${recommendation?.items.length ?? 0} địa điểm gợi ý`
-                  : 'Đang chuẩn bị...'
-              }
+              title={finished ? 'Xem địa điểm gợi ý' : 'Đang chuẩn bị...'}
               iconRight={finished ? 'arrow-forward' : undefined}
               disabled={!finished}
               onPress={() =>

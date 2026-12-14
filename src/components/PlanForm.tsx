@@ -1,10 +1,11 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text, TextInput } from '../ui/Typography';
-import type { TripRecommendationOptions, TripTransport } from '../api/tripFlowApi';
 import type { ReferenceItem } from '../api/types';
+import type { DiningStyle, TripRecommendationOptions, TripTransport } from '../api/tripFlowApi';
 import { PACE_OPTIONS, type PaceId } from '../data/planTrip';
 import { colors, shadow } from '../theme';
+import { Button } from '../ui/Button';
 import { Chip, Sheet } from '../ui/Bits';
 import { Icon, type IconName } from '../ui/Icon';
 import { fold, formatNumber } from '../utils/format';
@@ -120,10 +121,12 @@ export function ProvinceSheet({
   selected,
   onClose,
   onSelect,
+  multiple = false,
 }: {
   visible: boolean;
   provinces: ReferenceItem[];
-  selected: string | null;
+  selected: string | string[] | null;
+  multiple?: boolean;
   onClose: () => void;
   onSelect: (item: ReferenceItem) => void;
 }) {
@@ -133,7 +136,8 @@ export function ProvinceSheet({
     return term ? provinces.filter((item) => fold(item.name).includes(term)) : provinces;
   }, [provinces, query]);
   return (
-    <Sheet visible={visible} onClose={onClose} title="Chọn điểm đến">
+    <Sheet visible={visible} onClose={onClose} title="Chọn điểm đến"
+      footer={multiple ? <Button title="Xong" onPress={() => { setQuery(''); onClose(); }} /> : undefined}>
       <View className="mb-3 flex-row items-center rounded-2xl border border-[#E3E7F0] bg-[#F3FBFC] px-3">
         <Icon name="search" size={19} color={colors.muted} />
         <TextInput
@@ -145,14 +149,18 @@ export function ProvinceSheet({
         />
       </View>
       {filtered.map((item) => {
-        const active = item.name === selected;
+        const active = Array.isArray(selected) ? selected.includes(item.code) : item.name === selected;
         return (
           <Pressable
             key={item.code}
+            accessibilityRole={multiple ? 'checkbox' : 'button'}
+            accessibilityState={{ checked: multiple ? active : undefined }}
             onPress={() => {
               onSelect(item);
-              setQuery('');
-              onClose();
+              if (!multiple) {
+                setQuery('');
+                onClose();
+              }
             }}
             className={`flex-row items-center gap-2 rounded-xl px-3 py-3 ${active ? 'bg-[#ECFEFF]' : ''}`}
           >
@@ -172,6 +180,33 @@ export function ProvinceSheet({
 }
 
 export const MAX_BUDGET = 1_000_000_000;
+
+function toggleChoice<T>(values: T[], choice: T): T[] {
+  return values.includes(choice) ? values.filter((value) => value !== choice) : [...values, choice];
+}
+
+const diningChoices: { code: DiningStyle; name: string }[] = [
+  { code: 'VEGETARIAN', name: 'Ăn chay' },
+  { code: 'LOCAL', name: 'Ẩm thực địa phương' },
+  { code: 'INTERNATIONAL', name: 'Ẩm thực quốc tế' },
+  { code: 'SEAFOOD', name: 'Hải sản' },
+  { code: 'BUFFET', name: 'Buffet' },
+  { code: 'FAST_FOOD', name: 'Đồ ăn nhanh' },
+  { code: 'PASTRIES', name: 'Bánh ngọt' },
+];
+export function ChoiceChips<T extends string>({ items, selected, onSelect }: {
+  items: { code: T; name: string }[];
+  selected: T[];
+  onSelect: (code: T) => void;
+}) {
+  return (
+    <View className="flex-row flex-wrap gap-2">
+      {items.map(({ code, name }) => (
+        <Chip key={code} label={name} selected={selected.includes(code)} onPress={() => onSelect(code)} />
+      ))}
+    </View>
+  );
+}
 
 /** Nhập ngân sách tổng (chỉ chữ số, tối đa 1 tỷ) + các mức gợi ý nhanh */
 export function BudgetInput({ value, onChange }: { value: string; onChange: (value: string) => void }) {
@@ -241,11 +276,6 @@ const TRANSPORT_OPTIONS: { id: TripTransport; label: string; icon: IconName }[] 
   { id: 'car', label: 'Ô tô', icon: 'directions-car' },
   { id: 'motorbike', label: 'Xe máy', icon: 'two-wheeler' },
   { id: 'walk', label: 'Đi bộ', icon: 'directions-walk' },
-];
-
-const DINING_OPTIONS: { id: TripRecommendationOptions['dining']; label: string }[] = [
-  { id: 'ANY', label: 'Mọi phong cách' },
-  { id: 'VEGETARIAN', label: 'Ăn chay' },
 ];
 
 const PRIORITY_OPTIONS: { id: TripRecommendationOptions['priority']; label: string }[] = [
@@ -321,8 +351,8 @@ export function RecommendationOptionsSections({
 }: {
   transports: TripTransport[];
   onChangeTransports: (next: TripTransport[]) => void;
-  dining: TripRecommendationOptions['dining'];
-  onChangeDining: (next: TripRecommendationOptions['dining']) => void;
+  dining: DiningStyle[];
+  onChangeDining: (next: DiningStyle[]) => void;
   diningSubtitle: string;
   lodgingTypes: ReferenceItem[];
   lodgingCodes: string[];
@@ -374,14 +404,11 @@ export function RecommendationOptionsSections({
 
       <SectionCard icon="restaurant" title="Ăn uống" subtitle={diningSubtitle}>
         <View className="flex-row flex-wrap gap-2">
-          {DINING_OPTIONS.map((item) => (
-            <Chip
-              key={item.id}
-              label={item.label}
-              selected={dining === item.id}
-              onPress={() => onChangeDining(item.id)}
-            />
-          ))}
+          <ChoiceChips<DiningStyle | 'ANY'>
+            items={[{ code: 'ANY', name: 'Mọi phong cách' }, ...diningChoices]}
+            selected={dining.length ? dining : ['ANY']}
+            onSelect={(code) => onChangeDining(code === 'ANY' ? [] : toggleChoice(dining, code))}
+          />
         </View>
       </SectionCard>
 
