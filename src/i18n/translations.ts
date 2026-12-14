@@ -957,6 +957,206 @@ const EXACT_VI_TO_EN: Record<string, string> = {
   'Ô tô / Xe máy': 'Car / Motorbike',
   'Đang tối ưu lịch trình...': 'Optimizing itinerary...',
   'Chưa có khung giờ phù hợp': 'No suitable time slot yet',
+
+  // Đồng bộ DiningStyle mới từ Web + HTTP, Google Sign-In, Báo cáo đánh giá, Sở thích & Màn chi tiết
+  'Có thể chọn nhiều phong cách': 'You can select multiple styles',
+  'Ẩm thực địa phương': 'Local cuisine',
+  'Ẩm thực quốc tế': 'International cuisine',
+  'Hải sản': 'Seafood',
+  'Đồ ăn nhanh': 'Fast food',
+  'Bánh ngọt': 'Pastries',
+  'Không kết nối được máy chủ, vui lòng kiểm tra mạng và thử lại':
+    'Could not reach the server. Please check your network and try again.',
+  'Máy chủ phản hồi quá lâu, vui lòng thử lại':
+    'Server response timed out. Please try again.',
+  'Không thể xử lý yêu cầu, vui lòng thử lại':
+    'Unable to process the request. Please try again.',
+  'Spam / quảng cáo': 'Spam / advertising',
+  'Rao vặt, chèn link, lặp đi lặp lại': 'Classifieds, spam links, or repetitive posts',
+  'Ngôn từ xúc phạm, thù ghét': 'Offensive or hateful language',
+  'Chửi bới, công kích cá nhân': 'Profanity or personal attacks',
+  'Nội dung hoặc ảnh phản cảm': 'Inappropriate content or photos',
+  'Bạo lực, khiêu dâm, gây sốc': 'Violence, explicit, or shocking content',
+  'Sai sự thật / không liên quan': 'Misleading or irrelevant',
+  'Nói về nơi khác, thông tin bịa đặt': 'About another place or fabricated information',
+  'Đánh giá giả': 'Fake review',
+  'Chưa từng đến, đối thủ chơi xấu, mua đánh giá':
+    'Never visited, competitor sabotage, or paid review',
+  'Lộ thông tin cá nhân': 'Privacy violation',
+  'Số điện thoại, địa chỉ, ảnh người khác': "Another person's phone number, address, or photo",
+  'Ghi rõ lý do bên dưới': 'Specify the reason below',
+  'Đăng nhập để lưu địa điểm yêu thích': 'Sign in to save favorite places',
+  'Đăng nhập Google chưa được cấu hình (thiếu EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID).':
+    'Google Sign-In is not configured (missing EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID).',
+  'Google không trả về thông tin đăng nhập, vui lòng thử lại.':
+    'Google did not return sign-in credentials. Please try again.',
+  'Đang mở đăng nhập Google, vui lòng chờ.': 'Opening Google Sign-In, please wait.',
+  'Thiết bị chưa có Google Play Services nên không đăng nhập Google được.':
+    'Google Play Services is unavailable on this device for Google Sign-In.',
+  'Cấu hình Google chưa khớp với app (OAuth Client Android: package + SHA-1).':
+    'Google OAuth configuration mismatch (Android OAuth Client package + SHA-1).',
+  'Không đăng nhập được với Google, vui lòng thử lại.':
+    'Could not sign in with Google. Please try again.',
+  'Chưa tốt': 'Poor',
+  'Bình thường': 'Okay',
+  'Tuyệt vời': 'Excellent',
+  'Dự báo thời tiết': 'Weather forecast',
+  'Mặc định': 'Default',
+  'Đang ghé tạm:': 'Detouring to:',
+  'Điểm chính:': 'Main stop:',
+  'Đang chờ tuyến đường mới': 'Waiting for new route',
+  'Đi thẳng': 'Go straight',
+  'Cặp đôi': 'Couple',
+  '2 người lớn': '2 adults',
+  'Gia đình': 'Family',
+  'Có trẻ nhỏ': 'With kids',
+  'Nhóm bạn': 'Friends',
+  '3+ người': '3+ people',
+  'Thư giãn': 'Relaxed',
+  '2-3 điểm/ngày': '2-3 stops/day',
+  'Thong thả tận hưởng, không hối hả, nhiều thời gian tự do cafe ngắm cảnh.':
+    'Take it easy with unhurried sightseeing and relaxed cafe breaks.',
+  'Cân bằng': 'Balanced',
+  '3-4 điểm/ngày': '3-4 stops/day',
+  'Hài hòa giữa nghỉ ngơi, ẩm thực và tham quan các địa danh tiêu biểu.':
+    'A balanced mix of rest, local food, and key highlights.',
+  'Khám phá tối đa': 'Packed',
+  '5-6 điểm/ngày': '5-6 stops/day',
+  'Trải nghiệm phong phú, tận dụng trọn vẹn từng khoảnh khắc trong ngày.':
+    'Action-packed itinerary making the most of every hour.',
+  'Bạn mong muốn điều gì từ chuyến đi này?': 'What do you hope to get from this trip?',
+  'Chọn cảm xúc hoặc mục đích bạn hướng đến.': 'Choose the feeling or goal you are looking for.',
+  'Thư giãn & chữa lành': 'Relaxation & healing',
+  'Khám phá & phiêu lưu': 'Exploration & adventure',
+  'Gắn kết người thân': 'Bonding with loved ones',
+  'Vui chơi & giải trí': 'Fun & entertainment',
+  'Tìm hiểu văn hóa': 'Cultural discovery',
+  'Tạo kỷ niệm lãng mạn': 'Romantic memories',
+  'Bạn thích du lịch theo phong cách nào?': 'What is your preferred travel style?',
+  'Hãy chọn cách bạn thích tận hưởng hành trình.': 'Pick how you like to enjoy your journey.',
+  'Yên tĩnh, nhẹ nhàng': 'Quiet & gentle',
+  'Năng động, sôi nổi': 'Active & lively',
+  'Tự do, ngẫu hứng': 'Free & spontaneous',
+  'Có kế hoạch rõ ràng': 'Well-planned',
+  'Thoải mái, tiện nghi': 'Comfortable & convenient',
+  'Gần gũi địa phương': 'Close to locals',
+  'Trải nghiệm nào khiến bạn hào hứng?': 'Which experiences excite you?',
+  'Chọn những hoạt động mà bạn thực sự muốn thử.': 'Pick activities you really want to try.',
+  'Khám phá thiên nhiên': 'Nature exploration',
+  'Thưởng thức ẩm thực': 'Food tasting',
+  'Chụp ảnh, check-in': 'Photography & check-in',
+  'Hoạt động ngoài trời': 'Outdoor activities',
+  'Nghệ thuật & văn hóa': 'Arts & culture',
+  'Nghỉ dưỡng & chăm sóc': 'Spa & wellness',
+  'Bạn muốn mang điều gì về sau chuyến đi?': 'What do you want to bring back?',
+  'Điều khiến một chuyến đi trở nên đáng nhớ.': 'What makes a trip memorable for you.',
+  'Những bức ảnh đẹp': 'Beautiful photos',
+  'Câu chuyện & kiến thức': 'Stories & knowledge',
+  'Trải nghiệm khó quên': 'Unforgettable experiences',
+  'Kỷ niệm cùng mọi người': 'Shared memories',
+  'Vé vào cửa': 'Entrance ticket',
+  'Bữa ăn trung bình': 'Average meal',
+  'Đồ uống trung bình': 'Average drink',
+  'Đã hủy': 'Cancelled',
+  'Đã kết thúc': 'Finished',
+  'Về bản nháp': 'Move to draft',
+  'Đưa kế hoạch về bản nháp?': 'Move this plan back to draft?',
+  'Chốt kế hoạch': 'Confirm plan',
+  'Chốt kế hoạch này? Sau khi chốt vẫn sửa được thông tin, nhưng không quay lại bản nháp được.':
+    'Confirm this plan? You can still edit details, but cannot revert to draft.',
+  'Bắt đầu chuyến đi': 'Start trip',
+  'Bắt đầu chuyến đi? Khi chuyến đi đang diễn ra, bạn không sửa hoặc xóa kế hoạch được nữa.':
+    'Start this trip? While in progress, you can no longer edit or delete the plan.',
+  'Hoàn thành chuyến đi': 'Complete trip',
+  'Đánh dấu chuyến đi đã hoàn thành? Không thể đổi trạng thái sau bước này.':
+    'Mark this trip as completed? Status cannot be changed afterward.',
+  'Hủy kế hoạch': 'Cancel plan',
+  'Hủy kế hoạch này? Kế hoạch đã hủy không mở lại được, nhưng vẫn được lưu trong mục Đã kết thúc.':
+    'Cancel this plan? Cancelled plans cannot be reopened, but remain saved under Finished.',
+  'Chưa rõ': 'Unknown',
+  'Ít nhất 8 ký tự, gồm chữ hoa, chữ thường và số':
+    'At least 8 characters with uppercase, lowercase, and a number',
+  'Ít nhất 8 ký tự': 'At least 8 characters',
+  'Có chữ hoa': 'Uppercase letter',
+  'Có chữ thường': 'Lowercase letter',
+  'Có chữ số': 'Number',
+  'Đang chuẩn bị danh sách địa điểm phù hợp với sở thích của bạn tại':
+    'Preparing places matching your preferences in',
+  'Bạn có thể thêm hoặc bỏ địa điểm.': 'You can add or remove places.',
+  'Lịch trình được sắp xếp bằng thuật toán, không phải AI. Thời gian di chuyển là ước lượng.':
+    'Itinerary is arranged algorithmically, not AI. Travel times are estimates.',
+  'Di chuyển ước tính:': 'Estimated travel:',
+  'Di chuyển ước tính ·': 'Estimated travel ·',
+  'Hệ thống vẫn đang tiếp tục dò lại GPS.': 'Still scanning for GPS.',
+  'Nhận xét': 'Comments',
+  'địa điểm đã thêm vào kế hoạch': 'places added to plan',
+  'Chưa nhân theo số người, chưa tính di chuyển và các chi phí khác.':
+    'Not multiplied by group size; excludes transport and other costs.',
+  'Backend sẽ tính chi phí dự kiến khi tạo lịch trình.':
+    'The system will calculate estimated costs when building the itinerary.',
+  'Khám phá Việt Nam theo cách thông minh nhất ✨':
+    'Explore Vietnam the smartest way ✨',
+  'Độ mạnh:': 'Strength:',
+  'Xin chào,': 'Hello,',
+  'ngày nữa': 'days left',
+  'đánh giá': 'reviews',
+  'hoạt động': 'activities',
+  'loại hình': 'categories',
+  'chưa đặt ngân sách': 'no budget set',
+  'Chọn tuyến đường (': 'Choose route (',
+  'Không tìm thấy địa điểm nào có tên “': 'No places found matching “',
+  'Xem thêm kết quả (': 'View more results (',
+  'Quản trị viên sẽ xem xét đánh giá của': 'Admins will review the rating by',
+  '. Mỗi người chỉ báo cáo một đánh giá một lần.': '. Each person can only report a review once.',
+  'Cảm ơn bạn đã chia sẻ trải nghiệm tại': 'Thank you for sharing your experience at',
+  'Bạn thấy': 'How was',
+  'thế nào?': '?',
+  'Gửi lại mã sau': 'Resend code in',
+  'đã được tạo. Hãy đăng nhập bằng mật khẩu vừa đặt.':
+    'has been created. Please sign in with your new password.',
+  'đánh giá)': 'reviews)',
+  'điểm đã lưu)': 'saved places)',
+  'Chi phí ngày:': 'Daily cost:',
+  'Tổng chuyến đi:': 'Trip total:',
+  '% ngân sách dự kiến': '% of estimated budget',
+  'Đã hoàn thành ngày': 'Completed day',
+  'Thêm địa điểm vào Ngày': 'Add place to Day',
+  'điểm tiếp theo': 'next stops',
+  'Tuyến chính:': 'Main route:',
+  'điểm dừng': 'stops',
+  'điểm ·': 'stops ·',
+  '· giờ dự kiến': '· scheduled',
+  'Bạn đã ở gần': 'You are near',
+  '. Bấm “Đã đến” khi tham quan xong.': '. Tap "Arrived" when you finish visiting.',
+  '% phù hợp': '% match',
+  'Cần khoảng': 'Need about',
+  'điểm · Có': 'places ·',
+  'ứng viên · SmartTravel gợi ý': 'candidates · SmartTravel suggests',
+  'địa điểm có tọa độ': 'places with coordinates',
+  'Đối tác tại': 'Partners in',
+  'Yêu thích của bạn tại': 'Your favorites in',
+  'Các địa điểm bạn đã thả tim tại': 'Places you favorited in',
+  ', kèm % phù hợp theo chuyến đi này.': ', with match score for this trip.',
+  Xong: 'Done',
+  'Tham quan': 'Sightseeing',
+  'Trang trước': 'Previous page',
+  'Trang sau': 'Next page',
+  'Mọi tỉnh/thành': 'All provinces/cities',
+  'Chỉ hiện yêu thích': 'Favorites only',
+  'Ứng dụng SmartTravel Mobile chỉ dành cho tài khoản du khách.':
+    'SmartTravel Mobile is for traveller accounts only.',
+  'Tìm theo tên địa điểm': 'Search by place name',
+  'Bạn có thể mở danh sách để chọn địa điểm.': 'You can open the list to pick places.',
+  'SmartTravel đang chuẩn bị danh sách địa điểm cho chuyến đi.':
+    'SmartTravel is preparing places for your trip.',
+  'Xem địa điểm gợi ý': 'View suggested places',
+  'Tối đa 20 người': 'Up to 20 people',
+  'Bạn chưa thiết lập sở thích. Thiết lập để nhận gợi ý phù hợp hơn.':
+    'You have not set preferences yet. Set them up for better recommendations.',
+  'SmartTravel tạm thời không khả dụng; hệ thống dùng loại hình, ngân sách và đánh giá để xếp hạng.':
+    'SmartTravel AI is temporarily unavailable; places are ranked by category, budget, and ratings.',
+  'Địa điểm được xếp hạng theo mức độ phù hợp với sở thích, loại hình, ngân sách và đánh giá của địa điểm.':
+    'Places are ranked by match with your preferences, categories, budget, and ratings.',
 };
 
 function translateDurationViToEn(text: string): string {
@@ -1009,7 +1209,192 @@ export function translateViToEn(input: string): string {
     return `${m[1]} / ${m[2]} places`;
   }
   if ((m = trimmed.match(/^Địa điểm tại\s+(.+)$/))) {
-    return `Places in ${m[1]}`;
+    const p = m[1].trim();
+    return `Places in ${EXACT_VI_TO_EN[p] ?? translatePlaceNameViToEn(p)}`;
+  }
+  if ((m = trimmed.match(/^(\d+)\s+ngày$/))) {
+    return `${m[1]} ${Number(m[1]) === 1 ? 'day' : 'days'}`;
+  }
+  if ((m = trimmed.match(/^(\d+)\s+địa điểm$/))) {
+    return `${m[1]} ${Number(m[1]) === 1 ? 'place' : 'places'}`;
+  }
+  if ((m = trimmed.match(/^(\d+)\s+mới$/))) {
+    return `${m[1]} new`;
+  }
+  if ((m = trimmed.match(/^(\d+(?:\.\d+)?)\s*\((\d+)\s+đánh giá\)$/))) {
+    return `${m[1]} (${m[2]} reviews)`;
+  }
+  if ((m = trimmed.match(/^Tất cả\s+(.+)$/))) {
+    const g = m[1].trim();
+    return `All ${EXACT_VI_TO_EN[g] ?? translatePlaceNameViToEn(g)}`;
+  }
+  if ((m = trimmed.match(/^Tìm địa điểm ở\s+(.+)$/))) {
+    return `Search places in ${translatePlaceNameViToEn(m[1].trim())}`;
+  }
+  if ((m = trimmed.match(/^Xem chi tiết\s+(.+)$/))) {
+    return `View details for ${translatePlaceNameViToEn(m[1].trim())}`;
+  }
+  if ((m = trimmed.match(/^(.+?)\s*\(ghé tạm\)$/))) {
+    return `${translatePlaceNameViToEn(m[1].trim())} (detour stop)`;
+  }
+  if ((m = trimmed.match(/^Đã tới\s*·\s*Tiếp tục đi\s+(.+)$/))) {
+    return `Arrived · Continue to ${translatePlaceNameViToEn(m[1].trim())}`;
+  }
+  if ((m = trimmed.match(/^Tuyến chính:\s*(.+)$/))) {
+    return `Main route: ${translatePlaceNameViToEn(m[1].trim())}`;
+  }
+  if ((m = trimmed.match(/^\(đến lúc\s+(.+?)\)$/))) {
+    return `(ETA ${m[1]})`;
+  }
+  if ((m = trimmed.match(/^Còn\s+(.+)$/))) {
+    return `${m[1]} left`;
+  }
+  if ((m = trimmed.match(/^Thông báo,\s*(\d+)\s+chưa đọc$/))) {
+    return `Notifications, ${m[1]} unread`;
+  }
+  if ((m = trimmed.match(/^Mã hết hạn sau\s+(.+)$/))) {
+    return `Code expires in ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Mật khẩu mới chưa đủ mạnh:\s*(.+?)\.?$/))) {
+    return `New password is too weak: ${EXACT_VI_TO_EN[m[1].trim()] ?? m[1]}.`;
+  }
+  if ((m = trimmed.match(/^Không tải được\s+(.+?):\s*(.+)$/))) {
+    const thingMap: Record<string, string> = {
+      'địa điểm': 'places',
+      'sở thích đã lưu': 'saved preferences',
+      'tỉnh/thành': 'provinces/cities',
+    };
+    return `Could not load ${thingMap[m[1].trim()] ?? m[1].trim()}: ${m[2]}`;
+  }
+  if ((m = trimmed.match(/^Bỏ\s*[“"](.+?)[”"]\s*khỏi danh sách yêu thích\?$/))) {
+    return `Remove "${translatePlaceNameViToEn(m[1])}" from favorites?`;
+  }
+  if ((m = trimmed.match(/^Bạn có chắc muốn bỏ\s*[“"](.+?)[”"]\s*khỏi kế hoạch\?$/))) {
+    return `Are you sure you want to remove "${translatePlaceNameViToEn(m[1])}" from the plan?`;
+  }
+  if ((m = trimmed.match(/^Bỏ\s+(.+?)\s+khỏi kế hoạch$/))) {
+    return `Remove ${translatePlaceNameViToEn(m[1])} from plan`;
+  }
+  if ((m = trimmed.match(/^Xóa kế hoạch\s*[“"](.+?)[”"]\?\s*Thao tác này không hoàn tác được\.$/))) {
+    return `Delete plan "${translatePlaceNameViToEn(m[1])}"? This cannot be undone.`;
+  }
+  if ((m = trimmed.match(/^Đã xóa kế hoạch\s*[“"](.+?)[”"]\.$/))) {
+    return `Deleted plan "${translatePlaceNameViToEn(m[1])}".`;
+  }
+  if ((m = trimmed.match(/^Đã chuyển\s*[“"](.+?)[”"]\s*sang\s+(.+?)\.\s*Xem trong mục Đã kết thúc\.$/))) {
+    const status = EXACT_VI_TO_EN[m[2].trim()] ?? m[2].trim();
+    return `Moved "${translatePlaceNameViToEn(m[1])}" to ${status}. View in Finished.`;
+  }
+  if ((m = trimmed.match(/^Đã chuyển\s*[“"](.+?)[”"]\s*sang\s+(.+?)\.?$/))) {
+    const status = EXACT_VI_TO_EN[m[2].trim()] ?? m[2].trim();
+    return `Moved "${translatePlaceNameViToEn(m[1])}" to ${status}.`;
+  }
+  if ((m = trimmed.match(/^Kế hoạch đang ở trạng thái\s*[“"](.+?)[”"]\s*nên không sửa được\.$/))) {
+    const status = EXACT_VI_TO_EN[m[1].trim()] ?? m[1].trim();
+    return `This plan is currently "${status}" and cannot be edited.`;
+  }
+  if ((m = trimmed.match(/^Xem\s+(\d+)\s+địa điểm gợi ý$/))) {
+    return `View ${m[1]} suggested ${Number(m[1]) === 1 ? 'place' : 'places'}`;
+  }
+  if ((m = trimmed.match(/^Xem\s+(\d+)\s+địa điểm đã chọn$/))) {
+    return `View ${m[1]} selected ${Number(m[1]) === 1 ? 'place' : 'places'}`;
+  }
+  if ((m = trimmed.match(/^(.+?)\s*—\s*Ngày\s+(\d+)$/))) {
+    return `${translatePlaceNameViToEn(m[1].trim())} — Day ${m[2]}`;
+  }
+  if ((m = trimmed.match(/^Ngày tham quan:\s*(.+)$/))) {
+    return `Visit date: ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Không tìm thấy ngày\s+(\d+)$/))) {
+    return `Day ${m[1]} not found`;
+  }
+  if ((m = trimmed.match(/^Có\s+(\d+)\s+địa điểm chưa có giá\.$/))) {
+    return `${m[1]} ${Number(m[1]) === 1 ? 'place has' : 'places have'} no reference price.`;
+  }
+  if ((m = trimmed.match(/^(.+?)\s*·\s*Xếp hạng\s*#(\d+)$/))) {
+    const lbl = EXACT_VI_TO_EN[m[1].trim()] ?? m[1].trim();
+    return `${lbl} · Rank #${m[2]}`;
+  }
+  if ((m = trimmed.match(/^(.+?)\s*•\s*(\d+)\s+ngày\s*•\s*(\d+)\s+người$/))) {
+    return `${translatePlaceNameViToEn(m[1].trim())} • ${m[2]} ${Number(m[2]) === 1 ? 'day' : 'days'} • ${m[3]} ${Number(m[3]) === 1 ? 'person' : 'people'}`;
+  }
+  if ((m = trimmed.match(/^Lịch trình\s+(.+)$/))) {
+    return `${translatePlaceNameViToEn(m[1].trim())} Itinerary`;
+  }
+  if ((m = trimmed.match(/^Du lịch\s+(.+?)\s+(\d+)\s+ngày$/i))) {
+    return `${translatePlaceNameViToEn(m[1].trim())} ${m[2]}-day trip`;
+  }
+  if ((m = trimmed.match(/^Bắt đầu:\s*(.+)$/))) {
+    return `Starts: ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Điểm đến:\s*(.+)$/))) {
+    return `Destination: ${translatePlaceNameViToEn(m[1].trim())}`;
+  }
+  if ((m = trimmed.match(/^Thời gian:\s*(.+)$/))) {
+    return `Dates: ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Số người:\s*(.+)$/))) {
+    return `Group size: ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Ngân sách:\s*(.+)$/))) {
+    return `Budget: ${m[1]}`;
+  }
+  if ((m = trimmed.match(/^Hình thức đồng hành:\s*(.+)$/))) {
+    const c = EXACT_VI_TO_EN[m[1].trim()] ?? m[1].trim();
+    return `Travel companion: ${c}`;
+  }
+  if ((m = trimmed.match(/^Tiếp tục đi tới\s+(.+?)\.\s*(.+)$/))) {
+    return `Continue to ${translatePlaceNameViToEn(m[1])}. ${m[2]}`;
+  }
+  if ((m = trimmed.match(/^Đã bỏ qua\s+(\d+)\s+địa điểm không thuộc\s+(.+?)\.?$/))) {
+    return `Skipped ${m[1]} ${Number(m[1]) === 1 ? 'place' : 'places'} outside ${translatePlaceNameViToEn(m[2])}.`;
+  }
+  if (
+    (m = trimmed.match(
+      /^Đã tạo chuyến đi,\s*thêm được\s+(\d+)\/(\d+)\s+địa điểm yêu thích\s*\(phần còn lại khác tỉnh\/thành\)\.$/,
+    ))
+  ) {
+    return `Created trip and added ${m[1]}/${m[2]} favorites (others were in a different province).`;
+  }
+  if (
+    (m = trimmed.match(
+      /^Không địa điểm nào thuộc\s+(.+?)\s*\(điểm đến của\s*"(.+?)"\)\s*nên không thêm được\.\s*Hãy chọn chuyến đi khác hoặc địa điểm khác\.$/,
+    ))
+  ) {
+    return `No selected places belong to ${translatePlaceNameViToEn(m[1])} (destination of "${translatePlaceNameViToEn(m[2])}"), so none could be added. Choose another trip or other places.`;
+  }
+  if (
+    (m = trimmed.match(
+      /^Cần khoảng\s+(\d+)\s+điểm\s*·\s*Có\s+(\d+)\s+ứng viên\s*·\s*SmartTravel gợi ý\s+(\d+)\s+địa điểm$/,
+    ))
+  ) {
+    return `Need about ${m[1]} places · ${m[2]} candidates · SmartTravel suggests ${m[3]} places`;
+  }
+  if ((m = trimmed.match(/^(\d+)\s+địa điểm có tọa độ$/))) {
+    return `${m[1]} places with coordinates`;
+  }
+  if ((m = trimmed.match(/^Chia sẻ\s+(.+)$/))) {
+    return `Share ${translatePlaceNameViToEn(m[1])}`;
+  }
+  if ((m = trimmed.match(/^Thao tác với\s+(.+)$/))) {
+    return `Actions for ${translatePlaceNameViToEn(m[1])}`;
+  }
+  if ((m = trimmed.match(/^Địa điểm đã chọn của\s+(.+)$/))) {
+    return `Selected places for ${translatePlaceNameViToEn(m[1])}`;
+  }
+  if ((m = trimmed.match(/^Danh sách địa điểm cho\s+(.+)$/))) {
+    return `Place list for ${translatePlaceNameViToEn(m[1])}`;
+  }
+  if ((m = trimmed.match(/^Giảm\s+(.+)$/))) {
+    const inner = m[1].trim();
+    return `Decrease ${EXACT_VI_TO_EN[inner] ?? inner}`;
+  }
+  if ((m = trimmed.match(/^Tăng\s+(.+)$/))) {
+    const inner = m[1].trim();
+    return `Increase ${EXACT_VI_TO_EN[inner] ?? inner}`;
+  }
+  if ((m = trimmed.match(/^Bỏ\s+(.+)$/))) {
+    return `Remove ${translatePlaceNameViToEn(m[1])}`;
   }
   if ((m = trimmed.match(/^Dự báo thời tiết\s+(\d+)\s+ngày$/))) {
     return `${m[1]}-day weather forecast`;
@@ -1063,20 +1448,24 @@ export function translateViToEn(input: string): string {
     return `Add to Day ${m[1]}`;
   }
   if ((m = trimmed.match(/^Yêu thích của bạn tại\s+(.+)$/))) {
-    return `Your favorites in ${EXACT_VI_TO_EN[m[1].trim()] ?? m[1]}`;
+    const p = m[1].trim();
+    return `Your favorites in ${EXACT_VI_TO_EN[p] ?? translatePlaceNameViToEn(p)}`;
   }
   if ((m = trimmed.match(/^Đối tác tại\s+(.+)$/))) {
-    return `Partners in ${EXACT_VI_TO_EN[m[1].trim()] ?? m[1]}`;
+    const p = m[1].trim();
+    return `Partners in ${EXACT_VI_TO_EN[p] ?? translatePlaceNameViToEn(p)}`;
   }
   if (
     (m = trimmed.match(
       /^Các địa điểm bạn đã thả tim tại\s+(.+?),\s*kèm % phù hợp theo chuyến đi này\.?$/,
     ))
   ) {
-    return `Places you favorited in ${EXACT_VI_TO_EN[m[1].trim()] ?? m[1]}, with match score for this trip.`;
+    const p = m[1].trim();
+    return `Places you favorited in ${EXACT_VI_TO_EN[p] ?? translatePlaceNameViToEn(p)}, with match score for this trip.`;
   }
   if ((m = trimmed.match(/^Tìm địa điểm tại\s+(.+?)\.{3}$/))) {
-    return `Search places in ${EXACT_VI_TO_EN[m[1].trim()] ?? m[1]}...`;
+    const p = m[1].trim();
+    return `Search places in ${EXACT_VI_TO_EN[p] ?? translatePlaceNameViToEn(p)}...`;
   }
   if (
     (m = trimmed.match(/^(Tất cả|Đang diễn ra|Đã lên kế hoạch|Bản nháp|Đã kết thúc)\s*\((\d+)\)$/))
