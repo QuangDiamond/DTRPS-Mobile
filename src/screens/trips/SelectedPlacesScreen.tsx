@@ -1,6 +1,6 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, LayoutAnimation, Platform, Pressable, UIManager, View } from 'react-native';
 import { Text } from '../../ui/Typography';
 import { errorMessage } from '../../api/http';
 import { tripFlowApi, type TravelPlanResponse, type TripPlace } from '../../api/tripFlowApi';
@@ -8,11 +8,20 @@ import type { RootScreenProps } from '../../navigation/types';
 import { colors, shadow } from '../../theme';
 import { Cover, FlowProgress } from '../../ui/Bits';
 import { Button } from '../../ui/Button';
+import { hapticLight } from '../../ui/haptic';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Header, Screen } from '../../ui/Screen';
 import { EmptyState, ErrorState, Notice } from '../../ui/States';
-import { ListCardSkeleton } from '../../ui/Motion';
+import { FadeInView, ListCardSkeleton, ScalePressable } from '../../ui/Motion';
 import { countDays, formatDate, formatMoney } from '../../utils/format';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  try {
+    UIManager.setLayoutAnimationEnabledExperimental(true);
+  } catch {
+    // Bỏ qua an toàn trên kiến trúc mới
+  }
+}
 
 const placeCost = (place: TripPlace) =>
   place.estimatedCost === null
@@ -95,6 +104,8 @@ export default function SelectedPlacesScreen({
           setActionError(null);
           try {
             await tripFlowApi.removePlace(planId, place.placeId);
+            hapticLight();
+            LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
             setPlaces((current) => current.filter((item) => item.placeId !== place.placeId));
           } catch (caught) {
             setActionError(errorMessage(caught));
@@ -219,67 +230,69 @@ export default function SelectedPlacesScreen({
           <Text className="mb-2.5 text-[15px] font-extrabold text-[#13364A]">Địa điểm đã chọn</Text>
           <View className="gap-3">
             {places.map((place, index) => (
-              <View
-                key={place.placeId}
-                style={shadow.card}
-                className="flex-row gap-3 rounded-2xl bg-white p-2.5"
-              >
-                <Pressable
-                  onPress={() =>
-                    navigation.navigate('SuggestionDetail', { planId, placeId: place.placeId })
-                  }
+              <FadeInView key={place.placeId} delay={Math.min(index * 55, 260)} offset={10}>
+                <View
+                  style={shadow.card}
+                  className="flex-row gap-3 rounded-2xl bg-white p-2.5"
                 >
-                  <Cover uri={place.imageUrl} height={86} radius={14} style={{ width: 86 }} />
-                  <View className="absolute left-1.5 top-1.5 h-6 w-6 items-center justify-center rounded-full bg-[#0891B2]">
-                    <Text className="text-[11px] font-extrabold text-white">{index + 1}</Text>
-                  </View>
-                </Pressable>
-                <View className="min-w-0 flex-1 py-0.5">
-                  <View className="flex-row items-start gap-2">
-                      <Text
-                        numberOfLines={2}
-                        className="flex-1 text-[14px] font-extrabold text-[#13364A]"
+                  <Pressable
+                    onPress={() =>
+                      navigation.navigate('SuggestionDetail', { planId, placeId: place.placeId })
+                    }
+                  >
+                    <Cover uri={place.imageUrl} height={86} radius={14} style={{ width: 86 }} />
+                    <View className="absolute left-1.5 top-1.5 h-6 w-6 items-center justify-center rounded-full bg-[#0891B2]">
+                      <Text className="text-[11px] font-extrabold text-white">{index + 1}</Text>
+                    </View>
+                  </Pressable>
+                  <View className="min-w-0 flex-1 py-0.5">
+                    <View className="flex-row items-start gap-2">
+                        <Text
+                          numberOfLines={2}
+                          className="flex-1 text-[14px] font-extrabold text-[#13364A]"
+                        >
+                          {place.name}
+                        </Text>
+                        {transportLabel(place.transportSuggestion) ? (
+                          <View className="rounded-full bg-[#ECFEFF] px-2 py-0.5">
+                            <Text className="text-[10px] font-bold text-[#0E7490]">
+                              {transportLabel(place.transportSuggestion)}
+                            </Text>
+                          </View>
+                        ) : null}
+                      <ScalePressable
+                        scaleTo={0.86}
+                        onPress={() => removePlace(place)}
+                        disabled={deletingPlaceId !== null}
+                        hitSlop={8}
+                        accessibilityLabel={`Bỏ ${place.name} khỏi kế hoạch`}
                       >
-                        {place.name}
+                        <Icon
+                          name={
+                            deletingPlaceId === place.placeId ? 'hourglass-empty' : 'delete-outline'
+                          }
+                          size={21}
+                          color={colors.danger}
+                        />
+                      </ScalePressable>
+                    </View>
+                    <Text numberOfLines={1} className="mt-0.5 text-[11.5px] text-[#72818C]">
+                      {place.address || 'Chưa cập nhật địa chỉ'}
+                    </Text>
+                    <View className="mt-1.5 flex-row items-center justify-between">
+                      <Text
+                        numberOfLines={1}
+                        className="flex-1 text-[11px] font-semibold text-[#557080]"
+                      >
+                        {place.categoryName ?? place.categoryCode ?? ''}
                       </Text>
-                      {transportLabel(place.transportSuggestion) ? (
-                        <View className="rounded-full bg-[#ECFEFF] px-2 py-0.5">
-                          <Text className="text-[10px] font-bold text-[#0E7490]">
-                            {transportLabel(place.transportSuggestion)}
-                          </Text>
-                        </View>
-                      ) : null}
-                    <Pressable
-                      onPress={() => removePlace(place)}
-                      disabled={deletingPlaceId !== null}
-                      hitSlop={8}
-                      accessibilityLabel={`Bỏ ${place.name} khỏi kế hoạch`}
-                    >
-                      <Icon
-                        name={
-                          deletingPlaceId === place.placeId ? 'hourglass-empty' : 'delete-outline'
-                        }
-                        size={21}
-                        color={colors.danger}
-                      />
-                    </Pressable>
-                  </View>
-                  <Text numberOfLines={1} className="mt-0.5 text-[11.5px] text-[#72818C]">
-                    {place.address || 'Chưa cập nhật địa chỉ'}
-                  </Text>
-                  <View className="mt-1.5 flex-row items-center justify-between">
-                    <Text
-                      numberOfLines={1}
-                      className="flex-1 text-[11px] font-semibold text-[#557080]"
-                    >
-                      {place.categoryName ?? place.categoryCode ?? ''}
-                    </Text>
-                    <Text className="text-[12px] font-extrabold text-[#087A78]">
-                      {placeCost(place)}
-                    </Text>
+                      <Text className="text-[12px] font-extrabold text-[#087A78]">
+                        {placeCost(place)}
+                      </Text>
+                    </View>
                   </View>
                 </View>
-              </View>
+              </FadeInView>
             ))}
           </View>
 

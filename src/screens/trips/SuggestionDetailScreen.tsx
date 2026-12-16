@@ -12,10 +12,11 @@ import type { RootScreenProps } from '../../navigation/types';
 import { colors } from '../../theme';
 import { Avatar, Badge, Stars } from '../../ui/Bits';
 import { Button } from '../../ui/Button';
+import { hapticLight } from '../../ui/haptic';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Header, Screen } from '../../ui/Screen';
 import { ErrorState, Loading, Notice } from '../../ui/States';
-import { PlaceDetailSkeleton } from '../../ui/Motion';
+import { FadeInView, PlaceDetailSkeleton, ScalePressable } from '../../ui/Motion';
 import { formatDate, PRICE_TYPE_LABEL, WEEKDAY_LABEL } from '../../utils/format';
 
 type DetailTab = 'intro' | 'photos' | 'contact' | 'reviews';
@@ -224,11 +225,26 @@ export default function SuggestionDetailScreen({
           </View>
         )}
         {photos.length > 1 ? (
-          <View className="absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1">
-            <Text className="text-[11.5px] font-bold text-white">
-              {imageIndex + 1} / {photos.length}
-            </Text>
-          </View>
+          <>
+            <View className="absolute bottom-3 left-3 flex-row items-center gap-1 rounded-full bg-black/45 px-2.5 py-1.5">
+              {photos.slice(0, 6).map((_, index) => (
+                <View
+                  key={index}
+                  style={{
+                    width: index === imageIndex ? 14 : 6,
+                    height: 6,
+                    borderRadius: 3,
+                    backgroundColor: index === imageIndex ? '#FFFFFF' : 'rgba(255,255,255,0.5)',
+                  }}
+                />
+              ))}
+            </View>
+            <View className="absolute bottom-3 right-3 rounded-full bg-black/55 px-3 py-1">
+              <Text className="text-[11.5px] font-bold text-white">
+                {imageIndex + 1} / {photos.length}
+              </Text>
+            </View>
+          </>
         ) : null}
       </View>
 
@@ -253,21 +269,27 @@ export default function SuggestionDetailScreen({
 
       <View className="mt-4 flex-row rounded-2xl bg-[#EEF5F7] p-1">
         {TABS.map((item) => (
-          <Pressable
-            key={item.id}
-            onPress={() => setTab(item.id)}
-            className={`flex-1 items-center rounded-xl py-2 ${tab === item.id ? 'bg-white' : ''}`}
-          >
-            <Text
-              className={`text-[12.5px] font-bold ${tab === item.id ? 'text-[#0E7490]' : 'text-[#72818C]'}`}
+          <View key={item.id} className="flex-1">
+            <ScalePressable
+              scaleTo={0.96}
+              onPress={() => {
+                hapticLight();
+                setTab(item.id);
+              }}
+              className={`items-center rounded-xl py-2 ${tab === item.id ? 'bg-white' : ''}`}
             >
-              {item.label}
-            </Text>
-          </Pressable>
+              <Text
+                className={`text-[12.5px] font-bold ${tab === item.id ? 'text-[#0E7490]' : 'text-[#72818C]'}`}
+              >
+                {item.label}
+              </Text>
+            </ScalePressable>
+          </View>
         ))}
       </View>
 
       <View className="mt-3 rounded-2xl bg-white p-4">
+        <FadeInView key={tab} duration={200} offset={8}>
         {tab === 'intro' ? (
           <View>
             <Text className="text-[13.5px] leading-[22px] text-[#3B4B57]">
@@ -403,6 +425,7 @@ export default function SuggestionDetailScreen({
             </View>
           )
         ) : null}
+        </FadeInView>
       </View>
 
       <ImageViewer

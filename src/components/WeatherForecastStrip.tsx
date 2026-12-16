@@ -4,6 +4,7 @@ import { Text } from '../ui/Typography';
 import { errorMessage } from '../api/http';
 import { weatherApi, type DailyForecast } from '../api/weatherApi';
 import { Icon } from '../ui/Icon';
+import { FadeInView } from '../ui/Motion';
 import { formatTemp, isStormCode, weatherIconName, weekdayShortLabel } from '../utils/weather';
 
 /** Dải dự báo 7 ngày cho lịch trình — GET /itineraries/{id}/weather (giống web) */
@@ -51,33 +52,34 @@ export default function WeatherForecastStrip({ itineraryId }: { itineraryId: num
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={{ gap: 8 }}
       >
-        {daily.map((day) => {
+        {daily.map((day, index) => {
           const storm = isStormCode(day.weatherCode);
           return (
-            <View
-              key={day.date}
-              className={`w-[66px] items-center rounded-2xl py-2.5 ${storm ? 'bg-[#FDECEC]' : 'bg-[#F3F6FB]'}`}
-            >
-              <Text className="text-[11px] font-bold text-[#5B6B7A]">
-                {weekdayShortLabel(day.date)}
-              </Text>
-              <Text className="text-[10px] text-[#8793AB]">
-                {day.date.slice(8, 10)}/{day.date.slice(5, 7)}
-              </Text>
-              <Icon
-                name={weatherIconName(day.weatherCode)}
-                size={22}
-                color={storm ? '#C2410C' : '#3B6FD8'}
-              />
-              <Text className="text-[12px] font-bold text-[#13364A]">
-                {formatTemp(day.temperatureMax)}
-              </Text>
-              {day.precipitationProbabilityMax !== null && day.precipitationProbabilityMax > 0 ? (
-                <Text className="text-[10px] font-bold text-[#3B6FD8]">
-                  {day.precipitationProbabilityMax}%
+            <FadeInView key={day.date} delay={Math.min(index * 45, 270)} offset={8}>
+              <View
+                className={`w-[66px] items-center rounded-2xl py-2.5 ${storm ? 'bg-[#FDECEC]' : 'bg-[#F3F6FB]'}`}
+              >
+                <Text className="text-[11px] font-bold text-[#5B6B7A]">
+                  {weekdayShortLabel(day.date)}
                 </Text>
-              ) : null}
-            </View>
+                <Text className="text-[10px] text-[#8793AB]">
+                  {day.date.slice(8, 10)}/{day.date.slice(5, 7)}
+                </Text>
+                <Icon
+                  name={weatherIconName(day.weatherCode)}
+                  size={22}
+                  color={storm ? '#C2410C' : '#3B6FD8'}
+                />
+                <Text className="text-[12px] font-bold text-[#13364A]">
+                  {formatTemp(day.temperatureMax)}
+                </Text>
+                {day.precipitationProbabilityMax !== null && day.precipitationProbabilityMax > 0 ? (
+                  <Text className="text-[10px] font-bold text-[#3B6FD8]">
+                    {day.precipitationProbabilityMax}%
+                  </Text>
+                ) : null}
+              </View>
+            </FadeInView>
           );
         })}
       </ScrollView>

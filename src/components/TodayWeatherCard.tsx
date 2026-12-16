@@ -1,12 +1,21 @@
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, LayoutAnimation, Platform, Pressable, ScrollView, UIManager, View } from 'react-native';
 import { Text } from '../ui/Typography';
 import { errorMessage } from '../api/http';
 import { weatherApi, type WeatherResponse } from '../api/weatherApi';
+import { hapticLight } from '../ui/haptic';
 import { Icon } from '../ui/Icon';
+import { ScalePressable } from '../ui/Motion';
 import { formatTemp, weatherIconName, weekdayShortLabel } from '../utils/weather';
 
 const BLUE = '#3B6FD8';
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  try {
+    UIManager.setLayoutAnimationEnabledExperimental(true);
+  } catch {
+    // Bỏ qua an toàn trên kiến trúc mới
+  }
+}
 
 /**
  * Dự báo thời tiết cho một địa điểm — GET /weather?placeId= (công khai). Hiện gọn hôm nay; bấm
@@ -18,6 +27,21 @@ export default function TodayWeatherCard({ placeId }: { placeId: number }) {
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const chevron = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.timing(chevron, {
+      toValue: expanded ? 1 : 0,
+      duration: 200,
+      useNativeDriver: true,
+    }).start();
+  }, [expanded, chevron]);
+
+  const toggleExpand = () => {
+    hapticLight();
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpanded((v) => !v);
+  };
 
   useEffect(() => {
     let active = true;
@@ -65,7 +89,7 @@ export default function TodayWeatherCard({ placeId }: { placeId: number }) {
 
   return (
     <View className={box}>
-      <Pressable onPress={() => setExpanded((v) => !v)} className="flex-row items-center gap-3">
+      <Pressable onPress={toggleExpand} className="flex-row items-center gap-3">
         <View className="h-12 w-12 items-center justify-center rounded-xl bg-[#E3EDFF]">
           <Icon name={weatherIconName(today.weatherCode)} size={26} color={BLUE} />
         </View>
@@ -81,7 +105,20 @@ export default function TodayWeatherCard({ placeId }: { placeId: number }) {
             <Text className="text-[11px] font-bold text-[#3B6FD8]">{today.precipitationProbabilityMax}%</Text>
           </View>
         ) : null}
-        <Icon name={expanded ? 'expand-less' : 'expand-more'} size={20} color="#8793AB" />
+        <Animated.View
+          style={{
+            transform: [
+              {
+                rotate: chevron.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ['0deg', '180deg'],
+                }),
+              },
+            ],
+          }}
+        >
+          <Icon name="expand-more" size={20} color="#8793AB" />
+        </Animated.View>
       </Pressable>
 
       {expanded ? (
@@ -91,9 +128,13 @@ export default function TodayWeatherCard({ placeId }: { placeId: number }) {
             {weather.daily.map((day) => {
               const selected = day.date === activeDate;
               return (
-                <Pressable
+                <ScalePressable
                   key={day.date}
-                  onPress={() => setSelectedDate(day.date)}
+                  scaleTo={0.94}
+                  onPress={() => {
+                    hapticLight();
+                    setSelectedDate(day.date);
+                  }}
                   style={{
                     width: 66,
                     alignItems: 'center',
@@ -112,7 +153,7 @@ export default function TodayWeatherCard({ placeId }: { placeId: number }) {
                   <Text style={{ color: selected ? '#DCE7FB' : '#8793AB' }} className="text-[10.5px]">
                     {formatTemp(day.temperatureMin)}
                   </Text>
-                </Pressable>
+                </ScalePressable>
               );
             })}
           </ScrollView>

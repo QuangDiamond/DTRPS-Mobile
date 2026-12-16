@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, Pressable, View } from 'react-native';
 import { Text, TextInput } from '../ui/Typography';
 import type { ReferenceItem } from '../api/types';
 import type { DiningStyle, TripRecommendationOptions, TripTransport } from '../api/tripFlowApi';
@@ -7,7 +7,9 @@ import { PACE_OPTIONS, type PaceId } from '../data/planTrip';
 import { colors, shadow } from '../theme';
 import { Button } from '../ui/Button';
 import { Chip, Sheet } from '../ui/Bits';
+import { hapticLight } from '../ui/haptic';
 import { Icon, type IconName } from '../ui/Icon';
+import { ScalePressable } from '../ui/Motion';
 import { fold, formatNumber } from '../utils/format';
 
 /** Khối có icon + tiêu đề (giống SectionCard của web) */
@@ -56,30 +58,57 @@ export function Stepper({
   label: string;
   suffix?: string;
 }) {
+  const numScale = useRef(new Animated.Value(1)).current;
+  const firstRender = useRef(true);
+
+  useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    numScale.setValue(1.14);
+    Animated.spring(numScale, {
+      toValue: 1,
+      useNativeDriver: true,
+      speed: 28,
+      bounciness: 8,
+    }).start();
+  }, [value, numScale]);
+
   return (
     <View className="flex-row items-center gap-3">
-      <Pressable
-        onPress={() => onChange(Math.max(min, value - 1))}
+      <ScalePressable
+        scaleTo={0.88}
+        onPress={() => {
+          hapticLight();
+          onChange(Math.max(min, value - 1));
+        }}
         disabled={value <= min}
         accessibilityLabel={`Giảm ${label}`}
         style={{ opacity: value <= min ? 0.4 : 1 }}
         className="h-9 w-9 items-center justify-center rounded-full bg-[#ECFEFF]"
       >
         <Icon name="remove" size={19} color={colors.primaryStrong} />
-      </Pressable>
-      <Text className="min-w-[56px] text-center text-[16px] font-extrabold text-[#13364A]">
-        {value}
-        {suffix ? ` ${suffix}` : ''}
-      </Text>
-      <Pressable
-        onPress={() => onChange(Math.min(max, value + 1))}
+      </ScalePressable>
+      <Animated.View style={{ transform: [{ scale: numScale }] }}>
+        <Text className="min-w-[56px] text-center text-[16px] font-extrabold text-[#13364A]">
+          {value}
+          {suffix ? ` ${suffix}` : ''}
+        </Text>
+      </Animated.View>
+      <ScalePressable
+        scaleTo={0.88}
+        onPress={() => {
+          hapticLight();
+          onChange(Math.min(max, value + 1));
+        }}
         disabled={value >= max}
         accessibilityLabel={`Tăng ${label}`}
         style={{ opacity: value >= max ? 0.4 : 1 }}
         className="h-9 w-9 items-center justify-center rounded-full bg-[#0E7490]"
       >
         <Icon name="add" size={19} color="#FFFFFF" />
-      </Pressable>
+      </ScalePressable>
     </View>
   );
 }
@@ -99,7 +128,8 @@ export function SelectBox({
   disabled?: boolean;
 }) {
   return (
-    <Pressable
+    <ScalePressable
+      scaleTo={0.985}
       onPress={onPress}
       disabled={disabled}
       style={{ opacity: disabled ? 0.55 : 1 }}
@@ -110,7 +140,7 @@ export function SelectBox({
         {value ?? placeholder}
       </Text>
       <Icon name="expand-more" size={21} color={colors.muted} />
-    </Pressable>
+    </ScalePressable>
   );
 }
 
@@ -151,8 +181,9 @@ export function ProvinceSheet({
       {filtered.map((item) => {
         const active = Array.isArray(selected) ? selected.includes(item.code) : item.name === selected;
         return (
-          <Pressable
+          <ScalePressable
             key={item.code}
+            scaleTo={0.98}
             accessibilityRole={multiple ? 'checkbox' : 'button'}
             accessibilityState={{ checked: multiple ? active : undefined }}
             onPress={() => {
@@ -169,7 +200,7 @@ export function ProvinceSheet({
               {item.name}
             </Text>
             {active ? <Icon name="check" size={18} color={colors.primary} /> : null}
-          </Pressable>
+          </ScalePressable>
         );
       })}
       {filtered.length === 0 ? (

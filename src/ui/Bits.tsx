@@ -4,6 +4,7 @@ import {
   Easing,
   Image,
   Modal,
+  PanResponder,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -278,7 +279,7 @@ export function Cover({
   );
 }
 
-/** Bảng trượt từ dưới lên mượt kèm nền mờ dần (backdrop fade + spring slide) */
+/** Bảng trượt từ dưới lên mượt kèm nền mờ dần + vuốt thanh trên xuống để đóng */
 export function Sheet({
   visible,
   onClose,
@@ -293,31 +294,112 @@ export function Sheet({
   footer?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
+  const [mounted, setMounted] = useState(visible);
   const backdrop = useRef(new Animated.Value(0)).current;
   const slideY = useRef(new Animated.Value(60)).current;
+  const closingRef = useRef(false);
+  const onCloseRef = useRef(onClose);
 
   useEffect(() => {
-    if (!visible) return;
-    backdrop.setValue(0);
-    slideY.setValue(60);
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  const dismiss = useRef(() => {
+    if (closingRef.current) return;
+    closingRef.current = true;
     Animated.parallel([
       Animated.timing(backdrop, {
-        toValue: 1,
-        duration: 220,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
-      }),
-      Animated.spring(slideY, {
         toValue: 0,
+        duration: 180,
+        easing: Easing.in(Easing.cubic),
         useNativeDriver: true,
-        speed: 22,
-        bounciness: 5,
       }),
-    ]).start();
-  }, [visible, backdrop, slideY]);
+      Animated.timing(slideY, {
+        toValue: 320,
+        duration: 190,
+        easing: Easing.in(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start(({ finished }) => {
+      closingRef.current = false;
+      if (finished) {
+        setMounted(false);
+        onCloseRef.current();
+      }
+    });
+  }).current;
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, g) =>
+        !closingRef.current && g.dy > 5 && Math.abs(g.dy) > Math.abs(g.dx),
+      onPanResponderMove: (_, g) => {
+        if (g.dy > 0) {
+          slideY.setValue(g.dy);
+          backdrop.setValue(Math.max(0, 1 - g.dy / 320));
+        }
+      },
+      onPanResponderRelease: (_, g) => {
+        if (g.dy > 75 || g.vy > 0.65) {
+          hapticLight();
+          dismiss();
+        } else {
+          Animated.parallel([
+            Animated.spring(slideY, {
+              toValue: 0,
+              useNativeDriver: true,
+              speed: 24,
+              bounciness: 5,
+            }),
+            Animated.timing(backdrop, {
+              toValue: 1,
+              duration: 150,
+              useNativeDriver: true,
+            }),
+          ]).start();
+        }
+      },
+    }),
+  ).current;
+
+  useEffect(() => {
+    if (visible) {
+      closingRef.current = false;
+      setMounted(true);
+      backdrop.setValue(0);
+      slideY.setValue(60);
+      Animated.parallel([
+        Animated.timing(backdrop, {
+          toValue: 1,
+          duration: 220,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: true,
+        }),
+        Animated.spring(slideY, {
+          toValue: 0,
+          useNativeDriver: true,
+          speed: 22,
+          bounciness: 5,
+        }),
+      ]).start();
+    } else if (mounted && !closingRef.current) {
+      Animated.parallel([
+        Animated.timing(backdrop, {
+          toValue: 0,
+          duration: 160,
+          useNativeDriver: true,
+        }),
+        Animated.timing(slideY, {
+          toValue: 320,
+          duration: 170,
+          useNativeDriver: true,
+        }),
+      ]).start(() => setMounted(false));
+    }
+  }, [visible, mounted, backdrop, slideY]);
 
   return (
-    <Modal visible={visible} transparent animationType="none" onRequestClose={onClose}>
+    <Modal visible={mounted} transparent animationType="none" onRequestClose={dismiss}>
       <View style={{ flex: 1, justifyContent: 'flex-end' }}>
         <Animated.View
           style={[
@@ -325,7 +407,7 @@ export function Sheet({
             { backgroundColor: 'rgba(8,24,33,0.46)', opacity: backdrop },
           ]}
         >
-          <Pressable style={{ flex: 1 }} onPress={onClose} />
+          <Pressable style={{ flex: 1 }} onPress={dismiss} />
         </Animated.View>
         <Animated.View
           style={{
@@ -337,14 +419,16 @@ export function Sheet({
             transform: [{ translateY: slideY }],
           }}
         >
-          <View className="items-center pt-2.5">
-            <View className="h-1.5 w-10 rounded-full bg-[#D5E3E8]" />
-          </View>
-          <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
-            <Text className="flex-1 text-[17px] font-extrabold text-[#0F2A3B]">{title}</Text>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityLabel="Đóng">
-              <Icon name="close" size={22} color={colors.muted} />
-            </Pressable>
+          <View {...panResponder.panHandlers}>
+            <View className="items-center pt-2.5">
+              <View className="h-1.5 w-10 rounded-full bg-[#D5E3E8]" />
+            </View>
+            <View className="flex-row items-center justify-between px-5 pb-2 pt-3">
+              <Text className="flex-1 text-[17px] font-extrabold text-[#0F2A3B]">{title}</Text>
+              <ScalePressable scaleTo={0.88} onPress={dismiss} hitSlop={10} accessibilityLabel="Đóng">
+                <Icon name="close" size={22} color={colors.muted} />
+              </ScalePressable>
+            </View>
           </View>
           <ScrollView
             contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 12 }}

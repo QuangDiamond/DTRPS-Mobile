@@ -730,19 +730,25 @@ export default function SuggestedPlacesScreen({
         keyExtractor={(item) => String(item.placeId)}
         contentContainerStyle={{ padding: 16, paddingBottom: 24, gap: 14 }}
         ListHeaderComponent={listHeader}
-        renderItem={({ item }) => (
-          <SuggestionCard
-            place={item}
-            favorite={isFavorite(item.placeId)}
-            tone={favoritesOnly ? 'rose' : 'teal'}
-            selected={selectedIds.has(item.placeId)}
-            busy={busyPlaceId !== null}
-            onOpen={() => {
-              setActiveId(String(item.placeId));
-              openDetail(item.placeId);
-            }}
-            onToggle={() => void togglePlace(item.placeId)}
-          />
+        renderItem={({ item, index }) => (
+          <FadeInView
+            key={`${section}-${page}-${item.placeId}`}
+            delay={Math.min(index * 55, 165)}
+            offset={10}
+          >
+            <SuggestionCard
+              place={item}
+              favorite={isFavorite(item.placeId)}
+              tone={favoritesOnly ? 'rose' : 'teal'}
+              selected={selectedIds.has(item.placeId)}
+              busy={busyPlaceId !== null}
+              onOpen={() => {
+                setActiveId(String(item.placeId));
+                openDetail(item.placeId);
+              }}
+              onToggle={() => void togglePlace(item.placeId)}
+            />
+          </FadeInView>
         )}
         ListFooterComponent={pageCount > 1 ? (
           <View className="flex-row items-center justify-center gap-3">

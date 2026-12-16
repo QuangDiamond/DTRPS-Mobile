@@ -28,3 +28,17 @@ export function hapticSuccess() {
     // Bỏ qua an toàn nếu thiết bị không hỗ trợ rung
   }
 }
+
+/** Rung báo lỗi nhẹ khi nhập sai biểu mẫu hoặc mã OTP */
+export function hapticError() {
+  if (Platform.OS === 'web') return;
+  try {
+    if (Platform.OS === 'android') {
+      Vibration.vibrate([0, 20, 45, 20]);
+    } else {
+      Vibration.vibrate(20);
+    }
+  } catch {
+    // Bỏ qua an toàn nếu thiết bị không hỗ trợ rung
+  }
+}

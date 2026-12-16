@@ -9,6 +9,7 @@ import { setPendingOnboarding } from './onboardingFlag';
 import { colors } from '../../theme';
 import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
+import { FadeInView, ScalePressable } from '../../ui/Motion';
 import { Screen } from '../../ui/Screen';
 import { Notice } from '../../ui/States';
 import { formatClock, useCountdown } from '../../utils/useCountdown';
@@ -39,21 +40,24 @@ export function AuthShell({ children, onBack }: { children: ReactNode; onBack?: 
           style={{ width: '100%', height: '100%', opacity: 0.4 }}
         />
         {onBack ? (
-          <Pressable
+          <ScalePressable
+            scaleTo={0.9}
             onPress={onBack}
             accessibilityLabel="Quay lại"
             className="absolute left-4 top-3 h-10 w-10 items-center justify-center rounded-full bg-white/90"
           >
             <Icon name="arrow-back" size={22} />
-          </Pressable>
+          </ScalePressable>
         ) : null}
       </View>
-      <View
-        className="mx-4 -mt-16 rounded-3xl border border-[#E8EDF2] bg-white p-5"
-        style={{ shadowColor: '#13364A', shadowOpacity: 0.06, shadowRadius: 18, elevation: 3 }}
-      >
-        {children}
-      </View>
+      <FadeInView duration={280} offset={14}>
+        <View
+          className="mx-4 -mt-16 rounded-3xl border border-[#E8EDF2] bg-white p-5"
+          style={{ shadowColor: '#13364A', shadowOpacity: 0.06, shadowRadius: 18, elevation: 3 }}
+        >
+          {children}
+        </View>
+      </FadeInView>
     </Screen>
   );
 }

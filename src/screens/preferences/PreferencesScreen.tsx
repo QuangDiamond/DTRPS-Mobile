@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Text } from '../../ui/Typography';
 import { errorMessage } from '../../api/http';
 import { referenceApi } from '../../api/referenceApi';
@@ -9,10 +9,11 @@ import { EXPERIENCE_QUESTIONS } from '../../data/planTrip';
 import type { RootScreenProps } from '../../navigation/types';
 import { colors } from '../../theme';
 import { Button } from '../../ui/Button';
+import { hapticLight } from '../../ui/haptic';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Header, Screen } from '../../ui/Screen';
 import { Notice } from '../../ui/States';
-import { ListCardSkeleton } from '../../ui/Motion';
+import { FadeInView, ListCardSkeleton, ScalePressable } from '../../ui/Motion';
 
 // 4 câu hỏi cá nhân hóa, mỗi câu một bước, cộng bước "Yêu cầu đặc biệt" (giống web)
 const STEPS = [
@@ -96,7 +97,8 @@ export default function PreferencesScreen({ navigation, route }: RootScreenProps
   }
 
   const isLastStep = step === STEPS.length - 1;
-  const toggle = (key: 'experiencePreferences' | 'specialNeeds', code: string) =>
+  const toggle = (key: 'experiencePreferences' | 'specialNeeds', code: string) => {
+    hapticLight();
     setPreferences((previous) =>
       previous
         ? {
@@ -107,6 +109,7 @@ export default function PreferencesScreen({ navigation, route }: RootScreenProps
           }
         : previous,
     );
+  };
 
   // Mỗi câu cá nhân hóa cần chọn ít nhất một đáp án; yêu cầu đặc biệt không bắt buộc
   const canContinue =
@@ -178,93 +181,98 @@ export default function PreferencesScreen({ navigation, route }: RootScreenProps
         </Text>
       </View>
 
-      <Text className="text-[20px] font-extrabold leading-7 text-[#13364A]">
-        {STEPS[step].title}
-      </Text>
-      <Text className="mb-4 mt-1 text-[13px] text-[#72818C]">{STEPS[step].subtitle}</Text>
+      <FadeInView key={step} duration={230} offset={10}>
+        <Text className="text-[20px] font-extrabold leading-7 text-[#13364A]">
+          {STEPS[step].title}
+        </Text>
+        <Text className="mb-4 mt-1 text-[13px] text-[#72818C]">{STEPS[step].subtitle}</Text>
 
-      {loadError ? (
-        <Notice tone="danger">{`Không tải được sở thích đã lưu: ${loadError}`}</Notice>
-      ) : null}
+        {loadError ? (
+          <Notice tone="danger">{`Không tải được sở thích đã lưu: ${loadError}`}</Notice>
+        ) : null}
 
-      {step < EXPERIENCE_QUESTIONS.length ? (
-        <View className="flex-row flex-wrap justify-between gap-y-3">
-          {EXPERIENCE_QUESTIONS[step].options.map((option) => {
-            const selected = preferences.experiencePreferences.includes(option.code);
-            return (
-              <Pressable
-                key={option.code}
-                onPress={() => toggle('experiencePreferences', option.code)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: selected }}
-                style={{
-                  borderWidth: selected ? 2 : 1,
-                  borderColor: selected ? colors.primary : colors.line,
-                  backgroundColor: selected ? '#EFF9FB' : '#FFFFFF',
-                }}
-                className="w-[48.5%] items-center rounded-2xl px-2 py-4"
-              >
-                <View
-                  className={`h-12 w-12 items-center justify-center rounded-full ${selected ? 'bg-[#D3EFF2]' : 'bg-[#F1F4F6]'}`}
-                >
-                  <Text className="text-[24px]">{option.emoji}</Text>
+        {step < EXPERIENCE_QUESTIONS.length ? (
+          <View className="flex-row flex-wrap justify-between gap-y-3">
+            {EXPERIENCE_QUESTIONS[step].options.map((option) => {
+              const selected = preferences.experiencePreferences.includes(option.code);
+              return (
+                <View key={option.code} className="w-[48.5%]">
+                  <ScalePressable
+                    scaleTo={0.96}
+                    onPress={() => toggle('experiencePreferences', option.code)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: selected }}
+                    style={{
+                      borderWidth: selected ? 2 : 1,
+                      borderColor: selected ? colors.primary : colors.line,
+                      backgroundColor: selected ? '#EFF9FB' : '#FFFFFF',
+                    }}
+                    className="w-full items-center rounded-2xl px-2 py-4"
+                  >
+                    <View
+                      className={`h-12 w-12 items-center justify-center rounded-full ${selected ? 'bg-[#D3EFF2]' : 'bg-[#F1F4F6]'}`}
+                    >
+                      <Text className="text-[24px]">{option.emoji}</Text>
+                    </View>
+                    <Text className="mt-2 text-center text-[13px] font-bold text-[#13364A]">
+                      {option.label}
+                    </Text>
+                    {selected ? (
+                      <View className="absolute right-2 top-2">
+                        <Icon name="check-circle" size={18} color={colors.primary} />
+                      </View>
+                    ) : null}
+                  </ScalePressable>
                 </View>
-                <Text className="mt-2 text-center text-[13px] font-bold text-[#13364A]">
-                  {option.label}
-                </Text>
-                {selected ? (
-                  <View className="absolute right-2 top-2">
-                    <Icon name="check-circle" size={18} color={colors.primary} />
-                  </View>
-                ) : null}
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : (
-        <View className="gap-2.5">
-          {specialNeeds.map((item) => {
-            const selected = preferences.specialNeeds.includes(item.code);
-            return (
-              <Pressable
-                key={item.code}
-                onPress={() => toggle('specialNeeds', item.code)}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: selected }}
-                style={{
-                  borderWidth: selected ? 2 : 1,
-                  borderColor: selected ? colors.primary : colors.line,
-                  backgroundColor: selected ? '#EFF9FB' : '#FFFFFF',
-                }}
-                className="flex-row items-center rounded-2xl px-4 py-3.5"
-              >
-                <View
-                  className={`h-10 w-10 items-center justify-center rounded-full ${selected ? 'bg-[#D3EFF2]' : 'bg-[#F4F6F8]'}`}
-                >
-                  <Icon
-                    name={SPECIAL_NEED_ICONS[item.code] ?? 'info'}
-                    size={21}
-                    color={colors.primary}
-                  />
-                </View>
-                <Text className="ml-3 flex-1 text-[14px] font-semibold text-[#13364A]">
-                  {item.name}
-                </Text>
-                <View
+              );
+            })}
+          </View>
+        ) : (
+          <View className="gap-2.5">
+            {specialNeeds.map((item) => {
+              const selected = preferences.specialNeeds.includes(item.code);
+              return (
+                <ScalePressable
+                  key={item.code}
+                  scaleTo={0.97}
+                  onPress={() => toggle('specialNeeds', item.code)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: selected }}
                   style={{
-                    borderWidth: selected ? 0 : 1.5,
-                    borderColor: '#C5CDD3',
-                    backgroundColor: selected ? colors.primary : 'transparent',
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? colors.primary : colors.line,
+                    backgroundColor: selected ? '#EFF9FB' : '#FFFFFF',
                   }}
-                  className="h-5 w-5 items-center justify-center rounded-md"
+                  className="flex-row items-center rounded-2xl px-4 py-3.5"
                 >
-                  {selected ? <Icon name="check" size={15} color="#FFFFFF" /> : null}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
+                  <View
+                    className={`h-10 w-10 items-center justify-center rounded-full ${selected ? 'bg-[#D3EFF2]' : 'bg-[#F4F6F8]'}`}
+                  >
+                    <Icon
+                      name={SPECIAL_NEED_ICONS[item.code] ?? 'info'}
+                      size={21}
+                      color={colors.primary}
+                    />
+                  </View>
+                  <Text className="ml-3 flex-1 text-[14px] font-semibold text-[#13364A]">
+                    {item.name}
+                  </Text>
+                  <View
+                    style={{
+                      borderWidth: selected ? 0 : 1.5,
+                      borderColor: '#C5CDD3',
+                      backgroundColor: selected ? colors.primary : 'transparent',
+                    }}
+                    className="h-5 w-5 items-center justify-center rounded-md"
+                  >
+                    {selected ? <Icon name="check" size={15} color="#FFFFFF" /> : null}
+                  </View>
+                </ScalePressable>
+              );
+            })}
+          </View>
+        )}
+      </FadeInView>
 
       {error ? (
         <View className="mt-3">
