@@ -69,7 +69,7 @@ async function flushBatch(): Promise<void> {
   } finally {
     for (const item of batch) inflight.delete(item);
     if (pendingQueue.size > 0 && flushTimer === null) {
-      flushTimer = setTimeout(() => void flushBatch(), 120);
+      flushTimer = setTimeout(() => void flushBatch(), 40);
     }
   }
 }
@@ -81,6 +81,6 @@ export function queueAutoTranslation(text: string): void {
   if (memoryCache.has(key) || inflight.has(key) || pendingQueue.has(key)) return;
   pendingQueue.add(key);
   if (flushTimer === null) {
-    flushTimer = setTimeout(() => void flushBatch(), 80);
+    flushTimer = setTimeout(() => void flushBatch(), 20);
   }
 }
