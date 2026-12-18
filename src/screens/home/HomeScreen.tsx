@@ -336,8 +336,8 @@ function UpcomingTrip() {
 /** Trang chủ du khách — giống HomePage của web */
 export default function HomeScreen() {
   const { user } = useAuth();
-  const { unread } = useNotifications();
-  const { lang, toggleLang } = useI18n();
+  const { unread, version, lastEventType } = useNotifications();
+  const { lang, setLang } = useI18n();
   const navigation = useRootNav();
   const [featured, setFeatured] = useState<FeaturedPlace[]>([]);
   const [recent, setRecent] = useState<PlaceSummary[]>([]);
@@ -429,6 +429,18 @@ export default function HomeScreen() {
     };
   }, [reloadKey]);
 
+  useEffect(() => {
+    if (version <= 0 || !lastEventType?.startsWith('AD_')) return;
+    let active = true;
+    adApi
+      .featured(8)
+      .then((items) => active && setFeatured(items))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [version, lastEventType]);
+
   const onRefresh = () => {
     setRefreshing(true);
     setReloadKey((k) => k + 1);
@@ -481,9 +493,7 @@ export default function HomeScreen() {
               Xin chào, {user?.name ?? 'bạn'} 👋
             </Text>
             <View className="flex-row items-center gap-2">
-              <ScalePressable
-                scaleTo={0.93}
-                onPress={toggleLang}
+              <View
                 accessibilityLabel={lang === 'vi' ? 'Switch to English' : 'Chuyển sang Tiếng Việt'}
                 style={{
                   position: 'relative',
@@ -511,7 +521,19 @@ export default function HomeScreen() {
                     transform: [{ translateX: langThumbX }],
                   }}
                 />
-                <View style={{ width: 30, alignItems: 'center', justifyContent: 'center' }}>
+                <Pressable
+                  onPress={() => {
+                    if (lang !== 'vi') setLang('vi');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Tiếng Việt"
+                  style={{
+                    width: 30,
+                    height: '100%',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Text
                     style={{
                       fontSize: 10.5,
@@ -521,8 +543,20 @@ export default function HomeScreen() {
                   >
                     VI
                   </Text>
-                </View>
-                <View style={{ width: 30, alignItems: 'center', justifyContent: 'center' }}>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    if (lang !== 'en') setLang('en');
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="English"
+                  style={{
+                    width: 30,
+                    height: '100%',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
                   <Text
                     style={{
                       fontSize: 10.5,
@@ -532,8 +566,8 @@ export default function HomeScreen() {
                   >
                     EN
                   </Text>
-                </View>
-              </ScalePressable>
+                </Pressable>
+              </View>
               <ScalePressable
                 scaleTo={0.9}
                 onPress={() =>

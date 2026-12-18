@@ -1,4 +1,4 @@
-import { translatePlaceNameViToEn } from './placeNameEn';
+import { translatePlaceNameViToEn, tryTranslatePlaceNameViToEn } from './placeNameEn';
 
 export { translatePlaceNameViToEn };
 
@@ -1181,6 +1181,10 @@ export function translateViToEn(input: string): string {
   if ((m = trimmed.match(/^Xin chào,\s*(.+?)\s*👋$/))) {
     return `Hello, ${m[1] === 'bạn' ? 'there' : m[1]} 👋`;
   }
+  if ((m = trimmed.match(/^(Thứ [2-7]|Chủ nhật)\s*\(hôm nay\)$/i))) {
+    const dayEn = EXACT_VI_TO_EN[m[1]] ?? m[1];
+    return `${dayEn} (today)`;
+  }
   if ((m = trimmed.match(/^Còn\s+(\d+)\s+ngày nữa$/))) {
     return `${m[1]} days left`;
   }
@@ -1590,8 +1594,26 @@ export function translateViToEn(input: string): string {
   if ((m = trimmed.match(/^Đi tới\s+(.+)$/))) {
     return `Head to ${translatePlaceNameViToEn(m[1])}`;
   }
-  if (/(\d+\s+(?:giờ|phút)|\([+-]?\d+p\))/.test(trimmed)) {
+  if (
+    trimmed.length <= 35 &&
+    !/[.?!;,\n]/.test(trimmed) &&
+    /^(?:(?:khoảng|tầm|~)\s*)?[\d\s\-–~+()·]*(?:\d+\s+(?:giờ|phút)|\([+-]?\d+p\))[\d\s\-–~+()·]*(?:\d+\s+(?:giờ|phút)|\([+-]?\d+p\))?$/i.test(
+      trimmed,
+    )
+  ) {
     return translateDurationViToEn(trimmed);
+  }
+  if (/^Giá trung bình một bữa ăn\s*[–-]\s*giá tham khảo$/i.test(trimmed)) {
+    return 'Average meal price – reference price';
+  }
+  if (/^Giá phòng mỗi đêm\s*[–-]\s*giá tham khảo$/i.test(trimmed)) {
+    return 'Room rate per night – reference price';
+  }
+  if (/^Giá vé vào cổng\s*[–-]\s*giá tham khảo$/i.test(trimmed)) {
+    return 'Entrance ticket – reference price';
+  }
+  if (/^Giá đồ uống trung bình\s*[–-]\s*giá tham khảo$/i.test(trimmed)) {
+    return 'Average drink price – reference price';
   }
   if ((m = trimmed.match(/^Ngày\s+(\d+)\s*·\s*(.+)$/))) {
     const right = EXACT_VI_TO_EN[m[2].trim()] ?? translatePlaceNameViToEn(m[2].trim());
@@ -1599,6 +1621,12 @@ export function translateViToEn(input: string): string {
   }
   if ((m = trimmed.match(/^đến\s+(.+)$/))) {
     return `to ${translatePlaceNameViToEn(m[1])}`;
+  }
+  if ((m = trimmed.match(/^Khu vực trung tâm,\s*(.+)$/i))) {
+    return `Central area, ${translatePlaceNameViToEn(m[1].trim())}`;
+  }
+  if ((m = trimmed.match(/^Trung tâm thành phố,\s*(.+)$/i))) {
+    return `City center, ${translatePlaceNameViToEn(m[1].trim())}`;
   }
   if ((m = trimmed.match(/^([^·]+?)\s*·\s*(.+)$/))) {
     const rawLeft = m[1].trim();
@@ -1608,6 +1636,6 @@ export function translateViToEn(input: string): string {
     if (left !== rawLeft || right !== rawRight) return `${left} · ${right}`;
   }
 
-  // Chuẩn hóa tên địa điểm tiếng Việt sang tiếng Anh (3 lớp: ngoại lệ → đảo tiền tố → bỏ dấu)
-  return translatePlaceNameViToEn(input);
+  // Chuẩn hóa tên địa điểm / tên riêng ngắn; câu văn, mô tả & nhận xét trả về nguyên để autoTranslate dịch
+  return tryTranslatePlaceNameViToEn(input) ?? input;
 }

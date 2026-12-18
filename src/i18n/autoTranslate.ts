@@ -7,6 +7,15 @@ export function hasVietnameseChars(text: string): boolean {
   return VN_DIACRITIC_RE.test(text);
 }
 
+/** Chuẩn hoá khoảng trắng trong dòng nhưng vẫn giữ ngắt đoạn (\n\n) khi dịch mô tả dài */
+export function normalizeAutoKey(text: string): string {
+  return text
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\r\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 const memoryCache = new Map<string, string>();
 const inflight = new Set<string>();
 const pendingQueue = new Set<string>();
@@ -66,8 +75,8 @@ async function flushBatch(): Promise<void> {
 }
 
 export function queueAutoTranslation(text: string): void {
-  const key = text.replace(/\s+/g, ' ').trim();
-  if (!key || key.length < 2 || key.length > 1800) return;
+  const key = normalizeAutoKey(text);
+  if (!key || key.length < 2 || key.length > 1950) return;
   if (!hasVietnameseChars(key)) return;
   if (memoryCache.has(key) || inflight.has(key) || pendingQueue.has(key)) return;
   pendingQueue.add(key);

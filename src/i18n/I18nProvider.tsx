@@ -6,11 +6,13 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import {
   getCachedAutoTranslation,
   hasVietnameseChars,
+  normalizeAutoKey,
   queueAutoTranslation,
   subscribeAutoTranslations,
 } from './autoTranslate';
@@ -36,13 +38,24 @@ const I18nContext = createContext<I18nValue>({
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<AppLanguage>('vi');
   const [autoVersion, setAutoVersion] = useState(0);
+  const userChangedRef = useRef(false);
+  const langRef = useRef<AppLanguage>(lang);
+  langRef.current = lang;
 
   useEffect(() => {
+    let active = true;
     SecureStore.getItemAsync(LANGUAGE_KEY)
       .then((saved) => {
-        if (saved === 'en' || saved === 'vi') setLangState(saved);
+        if (!active || userChangedRef.current) return;
+        if (saved === 'en' || saved === 'vi') {
+          langRef.current = saved;
+          setLangState(saved);
+        }
       })
       .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -51,17 +64,16 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang]);
 
   const setLang = useCallback((next: AppLanguage) => {
+    userChangedRef.current = true;
+    langRef.current = next;
     setLangState(next);
-    SecureStore.setItemAsync(LANGUAGE_KEY, next).catch(() => undefined);
+    void SecureStore.setItemAsync(LANGUAGE_KEY, next).catch(() => undefined);
   }, []);
 
   const toggleLang = useCallback(() => {
-    setLangState((current) => {
-      const next: AppLanguage = current === 'vi' ? 'en' : 'vi';
-      SecureStore.setItemAsync(LANGUAGE_KEY, next).catch(() => undefined);
-      return next;
-    });
-  }, []);
+    const next: AppLanguage = langRef.current === 'vi' ? 'en' : 'vi';
+    setLang(next);
+  }, [setLang]);
 
   const t = useCallback(
     (viText: string) => {
@@ -69,7 +81,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       if (lang !== 'en') return viText;
       const staticHit = translateViToEn(viText);
       if (staticHit !== viText) return staticHit;
-      const key = viText.replace(/\s+/g, ' ').trim();
+      const key = normalizeAutoKey(viText);
       if (!hasVietnameseChars(key)) return viText;
       const cached = getCachedAutoTranslation(key);
       if (cached !== undefined) return cached;

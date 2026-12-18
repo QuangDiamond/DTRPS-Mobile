@@ -54,13 +54,18 @@ function translateChildren(children: ReactNode, t: (s: string) => string): React
   return children;
 }
 
-export const Text = forwardRef<RNText, TextProps>(function Text(
-  { style, children, ...props },
+export type AppTextProps = TextProps & {
+  /** Giữ nguyên nguyên văn, không dịch khi bật EN (dùng cho tên người dùng, mã đơn…) */
+  noTranslate?: boolean;
+};
+
+export const Text = forwardRef<RNText, AppTextProps>(function Text(
+  { style, children, noTranslate = false, ...props },
   ref,
 ) {
   const nested = useContext(InsideText);
   const { lang, t } = useI18n();
-  const rendered = lang === 'en' ? translateChildren(children, t) : children;
+  const rendered = lang === 'en' && !noTranslate ? translateChildren(children, t) : children;
   return (
     <InsideText.Provider value>
       <RNText ref={ref} {...props} style={withFont(style, nested)}>

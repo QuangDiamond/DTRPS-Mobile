@@ -155,7 +155,9 @@ export default function ProfileScreen() {
               )}
             </View>
           </Pressable>
-          <Text className="mt-3 text-[20px] font-extrabold text-[#13364A]">{user.name}</Text>
+          <Text noTranslate className="mt-3 text-[20px] font-extrabold text-[#13364A]">
+            {user.name}
+          </Text>
           <Text className="text-[13px] text-[#72818C]">{user.email}</Text>
           <View className="mt-2 flex-row gap-1.5">
             {user.roles.map((role) => (

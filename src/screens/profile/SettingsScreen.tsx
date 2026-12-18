@@ -134,7 +134,9 @@ export default function SettingsScreen({ navigation }: RootScreenProps<'Settings
       >
         <Avatar name={user.name} url={user.avatarUrl} size={48} />
         <View className="min-w-0 flex-1">
-          <Text className="text-[15px] font-extrabold text-[#13364A]">{user.name}</Text>
+          <Text noTranslate className="text-[15px] font-extrabold text-[#13364A]">
+            {user.name}
+          </Text>
           <Text numberOfLines={1} className="text-[12px] text-[#72818C]">
             {user.email}
           </Text>
