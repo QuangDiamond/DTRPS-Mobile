@@ -137,9 +137,15 @@ export default function ReviewForm({
 
   return (
     <View className="rounded-2xl bg-white p-4">
+      <View className="mb-3 flex-row items-center gap-2 rounded-xl bg-[#E6F7F0] px-3 py-2">
+        <Icon name="verified" size={16} color={colors.success} />
+        <Text className="flex-1 text-[12px] font-semibold leading-[17px] text-[#13704F]">
+          Bạn đã ghé thăm địa điểm này trong chuyến đi của mình — hãy chia sẻ trải nghiệm nhé!
+        </Text>
+      </View>
       <View className="flex-row items-center gap-2.5">
         <Avatar name={user?.name} url={user?.avatarUrl} size={40} />
-        <Text numberOfLines={1} className="flex-1 text-[14px] font-extrabold text-[#17344A]">
+        <Text noTranslate numberOfLines={1} className="flex-1 text-[14px] font-extrabold text-[#17344A]">
           {user?.name ?? 'Bạn'}
         </Text>
       </View>

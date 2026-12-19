@@ -135,7 +135,7 @@ function ReviewCard({
       <View className="flex-row items-center gap-3">
         <Avatar name={review.userName} url={review.userAvatarUrl} size={44} />
         <View className="min-w-0 flex-1">
-          <Text numberOfLines={1} className="text-[14.5px] font-extrabold text-[#13364A]">
+          <Text noTranslate numberOfLines={1} className="text-[14.5px] font-extrabold text-[#13364A]">
             {review.userName ?? 'Khách Smart Travel'}
           </Text>
           <Text className="text-[11.5px] text-[#8793AB]">{formatDate(review.createdAt)}</Text>

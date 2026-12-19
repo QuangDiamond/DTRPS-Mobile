@@ -844,6 +844,8 @@ const EXACT_VI_TO_EN: Record<string, string> = {
   'Gửi nhận xét': 'Submit review',
   'Đang kiểm tra quyền đánh giá…': 'Checking review eligibility...',
   'Đã gửi nhận xét': 'Review submitted',
+  'Bạn đã ghé thăm địa điểm này trong chuyến đi của mình — hãy chia sẻ trải nghiệm nhé!':
+    'You visited this place on your trip — feel free to share your experience!',
   'Bạn có thể viết đánh giá sau khi hoàn thành địa điểm này trong một chuyến đi. Mỗi lần đi được đánh giá một lần.':
     'You can write a review after visiting this place on a trip (one review per visit).',
   'Thêm ảnh': 'Add photo',
