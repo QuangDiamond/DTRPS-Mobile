@@ -209,13 +209,36 @@ export function Avatar({
   );
 }
 
+const CLOUDINARY_UPLOAD = '/image/upload/';
+
+/** Tối ưu ảnh ngoài chậm (như .gov.vn) qua CDN WebP `wsrv.nl` & tự nén ảnh Cloudinary */
+export function optimizeImageUrl(uri: string, width = 720): string {
+  const trimmed = uri.trim();
+  if (!/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (
+    trimmed.includes('localhost') ||
+    trimmed.includes('127.0.0.1') ||
+    trimmed.includes('wsrv.nl') ||
+    trimmed.includes('googleusercontent.com')
+  ) {
+    return trimmed;
+  }
+  if (trimmed.includes('res.cloudinary.com') && trimmed.includes(CLOUDINARY_UPLOAD)) {
+    const idx = trimmed.indexOf(CLOUDINARY_UPLOAD);
+    const after = trimmed.slice(idx + CLOUDINARY_UPLOAD.length);
+    if (/^(?:f_|q_|w_|c_|t_)/.test(after)) return trimmed;
+    return `${trimmed.slice(0, idx + CLOUDINARY_UPLOAD.length)}f_auto,q_auto,w_${width},c_limit/${after}`;
+  }
+  return `https://wsrv.nl/?url=${encodeURIComponent(trimmed)}&w=${width}&q=80&output=webp&we`;
+}
+
 /** Header User-Agent giúp Android OkHttp tải được ảnh từ các nguồn chặn bot như Wikimedia */
-export const remoteImageSource = (uri: string) => ({
-  uri,
+export const remoteImageSource = (uri: string, width = 720) => ({
+  uri: optimizeImageUrl(uri, width),
   headers: { 'User-Agent': 'SmartTravelApp/1.0 (https://smarttravel.vn)' },
 });
 
-/** Ảnh có khung shimmer lúc đang tải và hiện mờ dần mượt (`fade-in`) khi tải xong */
+/** Ảnh có khung shimmer lúc đang tải, tự rơi về link gốc nếu CDN lỗi, và hiện mượt khi tải xong */
 export function Cover({
   uri,
   height,
@@ -230,10 +253,12 @@ export function Cover({
   style?: StyleProp<ViewStyle>;
 }) {
   const [loaded, setLoaded] = useState(false);
+  const [useRawFallback, setUseRawFallback] = useState(false);
   const opacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     setLoaded(false);
+    setUseRawFallback(false);
     opacity.setValue(0);
   }, [uri, opacity]);
 
@@ -264,7 +289,14 @@ export function Cover({
             />
           ) : null}
           <Animated.Image
-            source={remoteImageSource(uri)}
+            source={
+              useRawFallback
+                ? { uri, headers: { 'User-Agent': 'SmartTravelApp/1.0 (https://smarttravel.vn)' } }
+                : remoteImageSource(uri, 640)
+            }
+            onError={() => {
+              if (!useRawFallback) setUseRawFallback(true);
+            }}
             onLoadEnd={onLoadEnd}
             style={{ width: '100%', height: '100%', opacity }}
             resizeMode="cover"

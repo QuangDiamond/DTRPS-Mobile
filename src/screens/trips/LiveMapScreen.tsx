@@ -33,6 +33,7 @@ import {
 import { ErrorState, Notice } from '../../ui/States';
 import { Toast, useToast } from '../../ui/Toast';
 import { formatTime } from '../../utils/format';
+import { useI18n } from '../../i18n/I18nProvider';
 import { setNavigationLockScreen } from '../../utils/lockScreen';
 import { speakNavigation, stopNavigationSpeech } from '../../utils/voiceGuidance';
 import { formatMeters, formatSeconds, type Coordinate } from '../../utils/navGeo';
@@ -108,6 +109,7 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
   const [previewStopId, setPreviewStopId] = useState<number | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [picking, setPicking] = useState(false);
+  const { lang } = useI18n();
   // Lớp bản đồ và giọng đọc: giữ nguyên xuyên suốt cả ngày (không reset khi sang điểm tiếp theo)
   const [satellite, setSatellite] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
@@ -478,11 +480,11 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
     }
   };
 
-  // Giọng đọc chỉ đường tiếng Việt theo tuyến đang dẫn (tới điểm dừng hoặc tới cây xăng)
+  // Giọng đọc chỉ đường song ngữ VI/EN theo tuyến đang dẫn (tới điểm dừng hoặc tới cây xăng)
   useEffect(() => {
     if (!navMode || !voiceEnabled || !isRunning || !nav.guidance || !pendingStop) return;
     const stopKey = detourStop ? `gas:${detourStop.placeId}` : `stop:${pendingStop.itemId}`;
-    const key = `${stopKey}:${selectedRouteIndex}:${nav.guidance.icon}:${nav.guidance.text}`;
+    const key = `${lang}:${stopKey}:${selectedRouteIndex}:${nav.guidance.icon}:${nav.guidance.text}`;
     if (lastSpokenRef.current === key) return;
     lastSpokenRef.current = key;
     // Vừa chuyển sang chặng mới: đọc thông báo chuyển chặng
@@ -490,10 +492,24 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
       legAnnouncedRef.current !== null && legAnnouncedRef.current !== stopKey && !detourStop;
     legAnnouncedRef.current = stopKey;
     const spoken = (value: string) =>
-      value.replace(/(\d)\s*km\b/g, '$1 ki lô mét').replace(/(\d)\s*m\b/g, '$1 mét');
+      lang === 'en'
+        ? value
+        : value.replace(/(\d)\s*km\b/g, '$1 ki lô mét').replace(/(\d)\s*m\b/g, '$1 mét');
     const line = `${spoken(nav.guidance.title)}, ${nav.guidance.text}`;
-    speakNavigation(newLeg ? `Tiếp tục đi tới ${pendingStop.placeName}. ${line}` : line);
-  }, [navMode, voiceEnabled, isRunning, nav.guidance, pendingStop, detourStop, selectedRouteIndex]);
+    speakNavigation(
+      newLeg ? `Tiếp tục đi tới ${pendingStop.placeName}. ${line}` : line,
+      lang,
+    );
+  }, [
+    navMode,
+    voiceEnabled,
+    isRunning,
+    nav.guidance,
+    pendingStop,
+    detourStop,
+    selectedRouteIndex,
+    lang,
+  ]);
 
   // Tắt loa / thoát dẫn đường / rời màn hình thì dừng đọc ngay
   useEffect(() => {

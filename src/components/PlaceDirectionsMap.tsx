@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { errorMessage } from '../api/http';
 import { mapsApi, type NearbyPlace } from '../api/mapsApi';
 import type { GoongRoute, GoongRouteStep, GoongVehicle } from '../api/tripFlowApi';
+import { useI18n } from '../i18n/I18nProvider';
 import { colors, shadow } from '../theme';
 import { Button, IconButton } from '../ui/Button';
 import { Icon, type IconName } from '../ui/Icon';
@@ -139,6 +140,7 @@ export default function PlaceDirectionsMap({
   onRequireLogin,
   openMapSignal = 0,
 }: PlaceDirectionsMapProps) {
+  const { lang } = useI18n();
   const inlineMapRef = useRef<PlacesMapHandle>(null);
   const modalMapRef = useRef<PlacesMapHandle>(null);
 
@@ -583,15 +585,15 @@ export default function PlaceDirectionsMap({
   const currentStep = steps[stepIdx] ?? null;
   const nextStep = steps[stepIdx + 1] ?? null;
 
-  // Tự đọc hướng dẫn tiếng Việt mỗi khi sang bước rẽ mới lúc đang dẫn đường
+  // Tự đọc hướng dẫn song ngữ VI/EN mỗi khi sang bước rẽ mới lúc đang dẫn đường
   useEffect(() => {
     if (!navigating || !voiceEnabled || !currentStep) return;
-    const key = `${detourStop?.placeId ?? 'main'}:${selectedRouteIndex}:${stepIdx}:${currentStep.instruction}`;
+    const key = `${lang}:${detourStop?.placeId ?? 'main'}:${selectedRouteIndex}:${stepIdx}:${currentStep.instruction}`;
     if (lastSpokenKeyRef.current === key) return;
     lastSpokenKeyRef.current = key;
-    const text = buildStepSpeech(currentStep);
-    if (text) speakNavigation(text);
-  }, [currentStep, detourStop?.placeId, navigating, selectedRouteIndex, stepIdx, voiceEnabled]);
+    const text = buildStepSpeech(currentStep, lang);
+    if (text) speakNavigation(text, lang);
+  }, [currentStep, detourStop?.placeId, lang, navigating, selectedRouteIndex, stepIdx, voiceEnabled]);
 
   const distanceLabel = activeRoute
     ? (activeRoute.distanceText ?? formatDistance(activeRoute.distanceMeters))
@@ -893,8 +895,8 @@ export default function PlaceDirectionsMap({
                       if (!next) {
                         stopNavigationSpeech();
                       } else if (currentStep) {
-                        const text = buildStepSpeech(currentStep);
-                        if (text) speakNavigation(text);
+                        const text = buildStepSpeech(currentStep, lang);
+                        if (text) speakNavigation(text, lang);
                       }
                       return next;
                     });
