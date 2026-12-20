@@ -1,5 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Image, Pressable, View } from 'react-native';
 import { Text } from '../../ui/Typography';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -18,6 +18,8 @@ import EditActivitySheet, { type EditMode } from '../../components/EditActivityS
 import PlaceHighlightList, { type PlaceHighlight } from '../../components/PlaceHighlightList';
 import TripFeedbackSheet from '../../components/TripFeedbackSheet';
 import WeatherForecastStrip from '../../components/WeatherForecastStrip';
+import { weatherApi, type WeatherResponse } from '../../api/weatherApi';
+import { formatTemp, isStormCode, weatherIconName } from '../../utils/weather';
 import type { RootScreenProps } from '../../navigation/types';
 import { colors, shadow } from '../../theme';
 import { Avatar, Stars } from '../../ui/Bits';
@@ -32,6 +34,18 @@ import { PLAN_STATUS_INFO } from '../../utils/planStatus';
 
 const FEEDBACK_PROMPT_DELAY_MS = 1_000;
 const MAX_PLACE_HIGHLIGHTS = 5;
+
+/** Dự báo theo từng địa điểm của lịch trình (placeId → dự báo), giống trang tổng quan của web */
+type Forecasts = Map<number, WeatherResponse>;
+
+const weatherColor = (code: number | null | undefined) => (isStormCode(code) ? '#B45335' : '#3B6FD8');
+
+/** "HH:mm:ss" → số giây trong ngày */
+function secondsOf(value: string | null | undefined): number {
+  if (!value) return 0;
+  const [h = 0, m = 0, sec = 0] = value.split(':').map(Number);
+  return h * 3600 + m * 60 + sec;
+}
 
 const money = (value: number | null | undefined, currency: string) =>
   value === null || value === undefined ? 'Chưa ước tính' : `${formatNumber(value)} ${currency}`;
@@ -123,9 +137,11 @@ function DayCard({
   onOpen,
   onEdit,
   onAdd,
+  forecasts,
 }: {
   day: ItineraryOverviewDay;
   currency: string;
+  forecasts: Forecasts;
   dayExecutionStatus?: string;
   starting?: boolean;
   canStart?: boolean;
@@ -136,6 +152,19 @@ function DayCard({
   onAdd?: () => void;
 }) {
   const activities = [...day.activities].sort((a, b) => a.itemOrder - b.itemOrder);
+  // Thời tiết cả ngày: lấy theo địa điểm đầu tiên đã xếp giờ có dự báo cho đúng ngày này
+  const daily = activities
+    .filter((a) => a.startTime)
+    .map((a) => forecasts.get(a.placeId)?.daily?.find((d) => d.date === day.visitDate))
+    .find(Boolean);
+  // Thời tiết theo giờ bắt đầu của từng hoạt động
+  const hourlyOf = (activity: ItineraryActivity) => {
+    if (!activity.startTime) return undefined;
+    const hour = Math.min(23, Math.round(secondsOf(activity.startTime) / 3600));
+    return forecasts
+      .get(activity.placeId)
+      ?.hourly?.find((f) => f.date === day.visitDate && secondsOf(f.time) === hour * 3600);
+  };
   return (
     <View style={shadow.card} className="overflow-hidden rounded-3xl bg-white">
       <View className="flex-row items-center gap-3 border-b border-[#E9EFEF] p-4">
@@ -154,6 +183,14 @@ function DayCard({
           <Text className="text-[11.5px] text-[#61757A]">
             {formatDate(day.visitDate)} · {activities.length} hoạt động
           </Text>
+          {daily ? (
+            <View className="mt-0.5 flex-row items-center gap-1">
+              <Icon name={weatherIconName(daily.weatherCode)} size={15} color={weatherColor(daily.weatherCode)} />
+              <Text className="text-[11.5px] font-semibold text-[#163142]">
+                {formatTemp(daily.temperatureMax)} / {formatTemp(daily.temperatureMin)}
+              </Text>
+            </View>
+          ) : null}
         </View>
         <View className="items-end">
           <Text className="text-[10.5px] text-[#61757A]">Chi phí</Text>
@@ -218,6 +255,21 @@ function DayCard({
                           </Text>
                         </View>
                       )}
+                      {(() => {
+                        const hour = hourlyOf(activity);
+                        return hour ? (
+                          <View className="flex-row items-center gap-0.5">
+                            <Icon
+                              name={weatherIconName(hour.weatherCode)}
+                              size={15}
+                              color={weatherColor(hour.weatherCode)}
+                            />
+                            <Text className="text-[11.5px] font-semibold text-[#163142]">
+                              {formatTemp(hour.temperature)}
+                            </Text>
+                          </View>
+                        ) : null;
+                      })()}
                       <Text className="text-[11.5px] font-bold text-[#163142]">
                         {money(activity.estimatedCost, currency)}
                       </Text>
@@ -391,6 +443,25 @@ export default function ItineraryOverviewScreen({
   const [savedNotice, setSavedNotice] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
   const [tripFeedback, setTripFeedback] = useState<TripFeedbackResponse | null>(null);
+  const [forecasts, setForecasts] = useState<Forecasts>(new Map());
+  const itineraryId = overview?.itineraryId ?? null;
+
+  // Dự báo theo từng địa điểm (một lần cho cả lịch trình); lỗi thì vẫn xem lịch bình thường
+  useEffect(() => {
+    if (itineraryId === null) return undefined;
+    let live = true;
+    weatherApi
+      .forItinerary(itineraryId)
+      .then((res) => {
+        if (live) setForecasts(new Map(res.places.map((p) => [p.placeId, p])));
+      })
+      .catch(() => {
+        // Thiếu dự báo thì bỏ qua phần thời tiết
+      });
+    return () => {
+      live = false;
+    };
+  }, [itineraryId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -638,6 +709,7 @@ export default function ItineraryOverviewScreen({
               <DayCard
                 day={day}
                 currency={currency}
+                forecasts={forecasts}
                 dayExecutionStatus={dayStatuses[day.dayNumber]}
                 starting={startingDay === day.dayNumber}
                 canStart={planStatus !== 'CANCELLED' && overview.status === 'ACTIVE'}

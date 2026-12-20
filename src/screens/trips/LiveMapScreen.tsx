@@ -1529,9 +1529,10 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
           </View>
         ) : null}
 
-        {pendingStop ? (
+        {/* Vừa bấm "Đã đến": giữ thời tiết của điểm vừa đến (như web) cho tới khi đóng đánh giá */}
+        {reviewPlace || pendingStop ? (
           <View className="mt-3">
-            <TodayWeatherCard placeId={pendingStop.placeId} />
+            <TodayWeatherCard placeId={reviewPlace?.placeId ?? pendingStop!.placeId} />
           </View>
         ) : null}
 
