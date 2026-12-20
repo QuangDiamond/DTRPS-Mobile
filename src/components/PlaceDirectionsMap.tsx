@@ -13,6 +13,7 @@ import { FadeInView } from '../ui/Motion';
 import { Text } from '../ui/Typography';
 import { setNavigationLockScreen } from '../utils/lockScreen';
 import { buildStepSpeech, speakNavigation, stopNavigationSpeech } from '../utils/voiceGuidance';
+import { decodePolyline as decodeRoutePolyline, toLatLng } from '../utils/useNavigationGuidance';
 import PlacesMap, {
   type MapPoint,
   type PlacesMapHandle,
@@ -29,31 +30,9 @@ const VEHICLES: { value: GoongVehicle; label: string; icon: IconName }[] = [
 const DETOUR_COLOR = '#EA580C';
 const ARRIVAL_DETOUR_METERS = 60;
 
-/** Giải mã encoded polyline của Goong thành mảng tọa độ { latitude, longitude } */
+/** Giải mã encoded polyline của Goong thành { latitude, longitude } — dùng chung bản đã kiểm tra ký tự và giới hạn tọa độ */
 function decodePolyline(encoded: string): LatLng[] {
-  const coordinates: LatLng[] = [];
-  let index = 0;
-  let latitude = 0;
-  let longitude = 0;
-  while (index < encoded.length) {
-    const numbers: number[] = [];
-    for (let i = 0; i < 2; i++) {
-      let shift = 0;
-      let result = 0;
-      let byte: number;
-      do {
-        if (index >= encoded.length || shift > 30) return [];
-        byte = encoded.charCodeAt(index++) - 63;
-        result |= (byte & 0x1f) << shift;
-        shift += 5;
-      } while (byte >= 0x20);
-      numbers.push(result & 1 ? ~(result >> 1) : result >> 1);
-    }
-    latitude += numbers[0];
-    longitude += numbers[1];
-    coordinates.push({ latitude: latitude / 1e5, longitude: longitude / 1e5 });
-  }
-  return coordinates;
+  return decodeRoutePolyline(encoded).map(toLatLng);
 }
 
 /** Khoảng cách đường chim bay (mét) giữa hai tọa độ */

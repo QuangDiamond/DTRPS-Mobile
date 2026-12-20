@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '../../ui/Typography';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { errorMessage } from '../../api/http';
+import { ClientApiError, errorMessage } from '../../api/http';
 import { mapsApi, type NearbyPlace } from '../../api/mapsApi';
 import {
   tripFlowApi,
@@ -139,11 +139,32 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
   } | null>(null);
   const sequence = useRef(0);
   const onRouteRef = useRef(false);
-  // Ghi nhận tuyến trước khi người dùng bấm nút "Tính lại" để báo đúng kết quả (đã tối ưu hay vừa cập nhật)
-  const manualRerouteRef = useRef<{
-    polyline: string | null;
-    distanceMeters: number | null;
-  } | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  // next-route trả itemId khác: đã tải lại tiến độ một lần cho itemId này
+  const resyncedItemRef = useRef<number | null>(null);
+  // Số thứ tự request tuyến cây xăng / danh sách cây xăng: bỏ phản hồi đến muộn
+  const detourSequence = useRef(0);
+  const gasSequence = useRef(0);
+  // Sau lỗi next-route: chờ tới `until` (429 / lỗi mạng / 5xx, tăng dần)
+  const routeBackoff = useRef<{ until: number; failures: number }>({ until: 0, failures: 0 });
+  const backoffTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Lỗi 4xx cho chặng + phương tiện này: ngừng tự gọi lại tới khi người dùng thao tác
+  const routeHalt = useRef<{ itemId: number; vehicle: GoongVehicle } | null>(null);
+  // Đã có tuyến chính của chặng hiện tại: lệch tuyến thì chỉ useNavigationGuidance yêu cầu tính lại
+  const mainRouteReadyRef = useRef(false);
+  const latestNextItemRef = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (backoffTimer.current !== null) clearTimeout(backoffTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
@@ -161,6 +182,16 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
     };
   }, [planId, retry]);
 
+  // Lịch trình (active) và tiến độ phải cùng một phiên bản lịch trình
+  const versionMismatch = Boolean(
+    overview &&
+      progress &&
+      typeof overview.itineraryId === 'number' &&
+      typeof progress.itineraryId === 'number' &&
+      overview.itineraryId > 0 &&
+      progress.itineraryId > 0 &&
+      overview.itineraryId !== progress.itineraryId,
+  );
   const currentDay = overview?.days.find((entry) => entry.dayNumber === dayNumber);
   const progressDay = progress?.days.find((entry) => entry.dayNumber === dayNumber);
   const dayStatus = progressDay?.status ?? 'NOT_STARTED';
@@ -175,12 +206,13 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
   );
   const statusOf = (itemId: number) => statuses.get(itemId) ?? 'PENDING';
   const pendingStop = stops.find((item) => statusOf(item.itemId) === 'PENDING') ?? null;
+  latestNextItemRef.current = pendingStop?.itemId ?? null;
   const completedCount = stops.filter((item) => statusOf(item.itemId) !== 'PENDING').length;
   const percent = stops.length ? Math.round((100 * completedCount) / stops.length) : 100;
   const allHandled = completedCount === stops.length;
 
   // GPS đã lọc vị trí xấu (ngoài Việt Nam, sai số lớn, nhảy bất thường)
-  const tracker = useGpsTracker(isRunning);
+  const tracker = useGpsTracker(isRunning && !versionMismatch);
   const { fix } = tracker;
   const location = useMemo(
     () =>
@@ -192,19 +224,30 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
 
   // Gọi Goong Directions qua Backend: đổi điểm đến/phương tiện thì tính lại; GPS thay đổi thì giới hạn tần suất
   useEffect(() => {
-    if (!isRunning || !pendingStop || !location) {
+    if (!isRunning || versionMismatch || !pendingStop || !location) {
+      sequence.current += 1;
       setRoute(null);
       setRouteError(null);
+      setRouteLoading(false);
       lastRequest.current = null;
       return;
     }
     const now = Date.now();
     // Đang rẽ tạm cây xăng: khóa tự tính lại tuyến chính để không ghi đè tuyến cây xăng
     if (detourStop) return;
+    // Lỗi 4xx trước đó cho đúng chặng + phương tiện này: chờ người dùng thao tác
+    const halt = routeHalt.current;
+    if (halt) {
+      if (halt.itemId === pendingStop.itemId && halt.vehicle === vehicle) return;
+      routeHalt.current = null;
+    }
+    // Đang trong thời gian chờ sau lỗi 429 / lỗi mạng: hẹn giờ bên dưới sẽ tự gọi lại
+    if (now < routeBackoff.current.until) return;
     const last = lastRequest.current;
     if (last && last.itemId === pendingStop.itemId && last.vehicle === vehicle) {
-      // Đang đi đúng tuyến: không cần hỏi Goong lại
-      if (onRouteRef.current) return;
+      // Đã có tuyến: đi đúng thì không hỏi lại; đi chệch thì chỉ useNavigationGuidance yêu cầu tính lại
+      // (đã chống nhiễu GPS và giới hạn 8 giây). Bên dưới chỉ còn trường hợp chưa có tuyến.
+      if (onRouteRef.current || mainRouteReadyRef.current) return;
       const moved = distanceMeters(last.location, location);
       const elapsed = now - last.time;
       if (elapsed < 12_000 || (moved < 80 && elapsed < 45_000)) return;
@@ -223,7 +266,34 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
         location.accuracy ?? undefined,
       )
       .then((response) => {
-        if (sequence.current !== requestId) return;
+        if (!mountedRef.current || sequence.current !== requestId) return;
+        // Backend chỉ đường tới điểm khác điểm đang chờ: lần đầu tải lại tiến độ, vẫn lệch thì báo lỗi
+        if (latestNextItemRef.current !== response.itemId) {
+          setRoute(null);
+          if (resyncedItemRef.current === response.itemId) {
+            routeHalt.current = { itemId: pendingStop.itemId, vehicle };
+            setRouteError(
+              `Máy chủ đang chỉ đường tới "${response.placeName}", khác với điểm tiếp theo trên màn hình. Hãy tải lại hoặc kiểm tra lại lịch trình.`,
+            );
+            return;
+          }
+          resyncedItemRef.current = response.itemId;
+          lastRequest.current = null;
+          tripFlowApi
+            .tripProgress(planId)
+            .then((latest) => {
+              if (!mountedRef.current) return;
+              setProgress(latest);
+              setRerouteVersion((v) => v + 1);
+            })
+            .catch((caught: unknown) => {
+              if (mountedRef.current) setRouteError(errorMessage(caught));
+            });
+          return;
+        }
+        resyncedItemRef.current = null;
+        routeBackoff.current = { until: 0, failures: 0 };
+        routeHalt.current = null;
         setRoute(response);
         setSelectedRouteIndex(0);
         const fastest = Math.min(
@@ -234,31 +304,46 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
           ...current,
           [vehicle]: { itemId: response.itemId, seconds: fastest },
         }));
-        if (manualRerouteRef.current) {
-          const prev = manualRerouteRef.current;
-          manualRerouteRef.current = null;
-          const sameRoute =
-            prev.polyline === response.route.polyline ||
-            (prev.distanceMeters !== null &&
-              Math.abs(prev.distanceMeters - response.route.distanceMeters) < 30);
-          showToast(
-            sameRoute
-              ? 'Đã kiểm tra lại — Bạn đang ở tuyến đường tối ưu nhất.'
-              : 'Đã cập nhật tuyến đường mới theo vị trí hiện tại.',
-          );
-        }
       })
       .catch((error: unknown) => {
-        if (sequence.current !== requestId) return;
-        manualRerouteRef.current = null;
-        setRouteError(errorMessage(error));
-        setRoute(null);
+        if (!mountedRef.current || sequence.current !== requestId) return;
+        const status = error instanceof ClientApiError ? error.status : 0;
+        const failures = routeBackoff.current.failures + 1;
+        let message = errorMessage(error);
+        if (status >= 400 && status < 500 && status !== 408 && status !== 429) {
+          // Lỗi do yêu cầu (400, 403, 404...): gọi lại cũng vậy, đợi người dùng thao tác
+          routeHalt.current = { itemId: pendingStop.itemId, vehicle };
+        } else {
+          // 429: theo Retry-After nếu có; lỗi mạng / 5xx / 408: chờ tăng dần, tối đa 2 phút
+          const fallbackMs = Math.min(120_000, (status === 429 ? 15_000 : 12_000) * 2 ** (failures - 1));
+          const retryAfterMs = error instanceof ClientApiError ? error.retryAfterMs : null;
+          const waitMs = status === 429 && retryAfterMs !== null ? retryAfterMs : fallbackMs;
+          routeBackoff.current = { until: Date.now() + waitMs, failures };
+          if (backoffTimer.current !== null) clearTimeout(backoffTimer.current);
+          backoffTimer.current = setTimeout(() => {
+            backoffTimer.current = null;
+            if (!mountedRef.current) return;
+            lastRequest.current = null;
+            setRerouteVersion((v) => v + 1);
+          }, waitMs + 50);
+          if (status === 429) {
+            message = `Máy chủ đang giới hạn số lần chỉ đường. Tự thử lại sau ${Math.ceil(waitMs / 1000)} giây.`;
+          }
+        }
+        setRouteError(message);
+        // Giữ tuyến đang vẽ nếu vẫn đúng chặng và phương tiện
+        setRoute((current) =>
+          current && current.itemId === pendingStop.itemId && current.vehicle === vehicle
+            ? current
+            : null,
+        );
       })
       .finally(() => {
-        if (sequence.current === requestId) setRouteLoading(false);
+        if (mountedRef.current && sequence.current === requestId) setRouteLoading(false);
       });
   }, [
     isRunning,
+    versionMismatch,
     pendingStop?.itemId,
     location,
     vehicle,
@@ -269,6 +354,7 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
   ]);
 
   const routeForStop = route && pendingStop && route.itemId === pendingStop.itemId ? route : null;
+  mainRouteReadyRef.current = Boolean(routeForStop && routeForStop.vehicle === vehicle);
 
   // Tuyến chính + các tuyến thay thế Goong trả về cho chặng hiện tại (next-route)
   const allMainRoutes = useMemo<GoongRoute[]>(
@@ -287,6 +373,7 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
     mode: GoongVehicle,
     refit: boolean,
   ) => {
+    const requestId = ++detourSequence.current;
     setDetourLoading(true);
     try {
       const result = await mapsApi.directions({
@@ -296,6 +383,8 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
         toLng: station.longitude,
         vehicle: mode,
       });
+      // Đã về tuyến chính, sang chặng khác hoặc có request mới hơn: bỏ phản hồi này
+      if (!mountedRef.current || detourSequence.current !== requestId) return;
       setDetourStop(station);
       setDetourRoute(result);
       setShowGasPanel(false);
@@ -306,9 +395,9 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
         setTimeout(() => mapRef.current?.fitAll(), 180);
       }
     } catch (error) {
-      showToast(errorMessage(error));
+      if (mountedRef.current && detourSequence.current === requestId) showToast(errorMessage(error));
     } finally {
-      setDetourLoading(false);
+      if (mountedRef.current && detourSequence.current === requestId) setDetourLoading(false);
     }
   };
 
@@ -362,6 +451,7 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
       setGasError('Chưa có vị trí GPS để tìm cây xăng gần bạn.');
       return;
     }
+    const gasRequestId = ++gasSequence.current;
     setGasLoading(true);
     setGasError(null);
     try {
@@ -371,12 +461,13 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
         keyword: 'cây xăng',
         radius: 5,
       });
+      if (!mountedRef.current || gasSequence.current !== gasRequestId) return;
       setGasStations(found);
       if (found.length === 0) setGasError('Không tìm thấy cây xăng nào trong bán kính 5 km.');
     } catch (error) {
-      setGasError(errorMessage(error));
+      if (mountedRef.current && gasSequence.current === gasRequestId) setGasError(errorMessage(error));
     } finally {
-      setGasLoading(false);
+      if (mountedRef.current && gasSequence.current === gasRequestId) setGasLoading(false);
     }
   };
 
@@ -391,6 +482,12 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
 
   /** Bỏ rẽ tạm: quay lại dẫn đường tới điểm dừng hiện tại, tự căn lại toàn tuyến và mở lại tự tính tuyến (next-route) */
   const returnToMainRoute = () => {
+    // Hủy request cây xăng đang chờ để phản hồi muộn không kéo lại chế độ rẽ tạm
+    detourSequence.current += 1;
+    gasSequence.current += 1;
+    setDetourLoading(false);
+    setGasLoading(false);
+    routeHalt.current = null;
     setDetourStop(null);
     setDetourRoute(null);
     setShowGasPanel(false);
@@ -429,8 +526,24 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
     if (detourStop && fix) void fetchDetourRoute(fix.coordinate, detourStop, vehicle, false);
   }, [vehicle]);
 
+  /** Nút "Thử lại" cạnh lỗi tuyến đường; vẫn tôn trọng thời gian chờ khi máy chủ đang giới hạn */
+  const retryRoute = () => {
+    routeHalt.current = null;
+    const waitMs = routeBackoff.current.until - Date.now();
+    if (waitMs > 0) {
+      showToast(`Máy chủ đang giới hạn, sẽ tự thử lại sau ${Math.ceil(waitMs / 1000)} giây.`);
+      return;
+    }
+    lastRequest.current = null;
+    setRerouteVersion((v) => v + 1);
+  };
+
   // Sang điểm dừng tiếp theo (hoặc hết điểm): bỏ rẽ tạm, bỏ xem trước, trả tuyến thay thế về 0, xóa cache cây xăng
   useEffect(() => {
+    detourSequence.current += 1;
+    gasSequence.current += 1;
+    setDetourLoading(false);
+    setGasLoading(false);
     setSelectedRouteIndex(0);
     setShowRoutesPanel(false);
     setPreviewStopId(null);
@@ -703,6 +816,17 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
       </SafeAreaView>
     );
   }
+  if (versionMismatch) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }}>
+        <ErrorState
+          message="Lịch trình đã thay đổi: tiến độ chuyến đi đang thuộc phiên bản lịch trình khác. Hãy tải lại để đồng bộ trước khi dẫn đường."
+          onRetry={() => setRetry((n) => n + 1)}
+        />
+        <Button title="Về lịch trình" variant="ghost" onPress={() => navigation.goBack()} />
+      </SafeAreaView>
+    );
+  }
   if (loadError || !overview) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }}>
@@ -869,6 +993,7 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
               ? (latitude, longitude) => {
                   tracker.setManual([latitude, longitude]);
                   setPicking(false);
+                  routeHalt.current = null;
                   lastRequest.current = null;
                   showToast('Đã dùng vị trí bạn chọn trên bản đồ để chỉ đường.');
                 }
@@ -1306,7 +1431,12 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
                     accessibilityState={{ checked: active }}
                     accessibilityLabel={item.label}
                     onPress={() => {
-                      if (!active) setVehicle(item.value);
+                      if (active) return;
+                      setVehicle(item.value);
+                      routeHalt.current = null;
+                      // Bỏ tuyến của phương tiện cũ để không hiện nhầm trong lúc chờ tuyến mới
+                      setRoute(null);
+                      lastRequest.current = null;
                     }}
                     className="w-[76px] items-center gap-1 py-1"
                   >
@@ -1332,8 +1462,11 @@ export default function LiveMapScreen({ navigation, route: navRoute }: RootScree
               <Text className="mt-3 text-[12px] text-[#72818C]">Đang tính đường đi…</Text>
             ) : null}
             {routeError ? (
-              <View className="mt-3">
+              <View className="mt-3 gap-2">
                 <Notice tone="danger">{routeError}</Notice>
+                {!routeLoading ? (
+                  <Button title="Thử lại" variant="outline" size="sm" full={false} onPress={retryRoute} />
+                ) : null}
               </View>
             ) : null}
             {activeRoute ? (

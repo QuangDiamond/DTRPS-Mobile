@@ -40,7 +40,10 @@ export function decodePolyline(encoded: string): Coordinate[] {
       let byte: number;
       do {
         if (index >= encoded.length || shift > 30) return [];
-        byte = encoded.charCodeAt(index++) - 63;
+        const code = encoded.charCodeAt(index++);
+        // Ký tự polyline hợp lệ nằm trong khoảng 63..126 ('?'..'~').
+        if (code < 63 || code > 126) return [];
+        byte = code - 63;
         result |= (byte & 0x1f) << shift;
         shift += 5;
       } while (byte >= 0x20);
@@ -48,7 +51,12 @@ export function decodePolyline(encoded: string): Coordinate[] {
     }
     latitude += numbers[0];
     longitude += numbers[1];
-    coordinates.push([latitude / 1e5, longitude / 1e5]);
+    const lat = latitude / 1e5;
+    const lng = longitude / 1e5;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      return [];
+    }
+    coordinates.push([lat, lng]);
   }
   return coordinates;
 }
@@ -73,6 +81,8 @@ interface Options {
  */
 export function useNavigationGuidance({ route, fix, destination, loading, active, onOffRoute }: Options) {
   const offRouteCount = useRef(0);
+  // Mốc thời gian của điểm GPS gần nhất đã được đếm là lệch tuyến.
+  const lastCountedFix = useRef<number | null>(null);
   const lastReroute = useRef(0);
   const onOffRouteRef = useRef(onOffRoute);
   onOffRouteRef.current = onOffRoute;
@@ -165,7 +175,11 @@ export function useNavigationGuidance({ route, fix, destination, loading, active
       offRouteCount.current = 0;
       return;
     }
-    offRouteCount.current += 1;
+    // Hiệu ứng này còn chạy lại khi tuyến/trạng thái tải đổi: chỉ đếm khi có điểm GPS mới.
+    if (lastCountedFix.current !== fix.timestamp) {
+      lastCountedFix.current = fix.timestamp;
+      offRouteCount.current += 1;
+    }
     if (offRouteCount.current < 2 || loading) return;
     const now = Date.now();
     if (now - lastReroute.current < 8_000) return;
